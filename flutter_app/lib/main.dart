@@ -507,6 +507,7 @@ class _DashboardPageState extends State<DashboardPage> {
         _infoRow('Источник данных', _status['data_source']?.toString() ?? '—'),
         _infoRow('Серия убытков', '${(_status['risk'] as Map?)?['consecutive_losses'] ?? 0}'),
         _infoRow('Лимит позиций', '${(_status['risk'] as Map?)?['max_open_positions'] ?? 1}'),
+        _infoRow('Лимит общего риска', '${(_status['risk'] as Map?)?['max_total_exposure_pct'] ?? 5}%'),
         _infoRow('Сессия', _status['running'] == true ? 'Активна' : 'Не запущена'),
         const SizedBox(height: 8),
         SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: !_connected || _loading ? null : () => _action(() => _api!.scan()), icon: const Icon(Icons.radar_rounded, size: 17), label: const Text('СКАНИРОВАТЬ СЕЙЧАС'))),
