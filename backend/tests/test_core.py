@@ -219,3 +219,8 @@ def test_csv_provider_rejects_path_traversal_symbol(tmp_path):
     from auto_trader.data import CsvMarketDataProvider
     with pytest.raises(ValueError,match='Invalid market symbol'):
         asyncio.run(CsvMarketDataProvider(str(tmp_path)).get_snapshot('../secret'))
+
+def test_engine_rejects_zero_session_duration(tmp_path):
+    engine=TradingEngine(Settings(),DemoMarketDataProvider(),Ledger(str(tmp_path/'zero-session.db'),1000))
+    with pytest.raises(ValueError,match='Длительность сессии'):
+        asyncio.run(engine.start(0))
