@@ -49,3 +49,15 @@ class Backtester:
         warnings=["Исторический тест не гарантирует будущую доходность.","Параметры стратегии не оптимизированы на независимой выборке.","Результат зависит от качества исходных свечей и предположений об исполнении."]
         if len(trades)<30:warnings.append("Менее 30 сделок: статистическая оценка крайне ненадёжна.")
         return BacktestResult(symbol=symbol,trades=len(trades),wins=wins,losses=losses,win_rate_pct=(wins/len(trades)*100 if trades else 0),net_return_pct=total_ret,profit_factor=pf,max_drawdown_pct=max_dd,expectancy_per_trade=(sum(t.pnl for t in trades)/len(trades) if trades else 0),start_balance=start_balance,end_balance=balance,warnings=warnings,trade_log=trades[:1000])
+
+    def stress_test(self,symbol:str,candles:list[Candle],start_balance:float=1000.0,expiry_bars:int=5,warmup:int=60):
+        base_spread=self.settings.max_spread_bps
+        base_fee=self.settings.estimated_fee_bps
+        base_slippage=self.settings.estimated_slippage_bps
+        scenarios=[('base',base_spread,base_fee,base_slippage),('moderate_costs',base_spread*1.5,base_fee*1.25,base_slippage*2),('severe_costs',base_spread*2.5,base_fee*1.5,base_slippage*5)]
+        reports=[]
+        for name,spread,fee,slippage in scenarios:
+            scenario_settings=self.settings.model_copy(update={'estimated_slippage_bps':slippage})
+            result=Backtester(scenario_settings).run(symbol,candles,start_balance,spread,fee,expiry_bars,warmup)
+            reports.append({'scenario':name,'spread_bps':spread,'fee_bps':fee,'slippage_bps':slippage,'trades':result.trades,'win_rate_pct':result.win_rate_pct,'net_return_pct':result.net_return_pct,'profit_factor':result.profit_factor,'max_drawdown_pct':result.max_drawdown_pct,'expectancy_per_trade':result.expectancy_per_trade,'warnings':result.warnings})
+        return {'symbol':symbol,'method':'same chronological candles and signals; only execution costs are stressed','scenarios':reports,'warning':'Stress scenarios are sensitivity checks, not forecasts or probability estimates.'}
