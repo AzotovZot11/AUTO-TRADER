@@ -12,7 +12,7 @@ Platform-independent analysis and paper-trading core. Live execution is disabled
 - 28 deterministic candle pattern detectors in `auto_trader/patterns.py`.
 - Independent setups in `auto_trader/setups.py`: trend pullback, breakout/retest, range rejection, momentum continuation and reversal confirmation.
 - Pattern and ensemble scores are heuristic evidence scores, never win probabilities.
-- Historical win-rate statistics use closed paper trades, sample counts and Wilson intervals; insufficient samples must not be interpreted as a proven edge.
+- Historical win-rate statistics use closed paper trades, sample counts and Wilson intervals; reports break down observed results by pattern and setup. Insufficient samples must not be interpreted as a proven edge.
 
 ## Research and risk
 - SQLite ledger and audit events.
