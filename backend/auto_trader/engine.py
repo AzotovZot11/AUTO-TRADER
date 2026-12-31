@@ -18,7 +18,7 @@ class TradingEngine:
             if self.kill_switch_active:
                 self.message='АВАРИЙНЫЙ СТОП АКТИВЕН: сканирование и новые входы заблокированы.'
                 return []
-            signals=[];snapshots={}
+            signals=[];snapshots={};data_rejections=[]
             for symbol in self.settings.watchlist:
                 try:
                     snap=await self.provider.get_snapshot(symbol)
@@ -37,7 +37,10 @@ class TradingEngine:
                         raise ValueError(f"Аномальный спред {spread:.2f} б.п. (лимит {self.settings.max_spread_bps:.2f})")
                     snapshots[symbol]=snap
                     sig=self.analyzer.analyze(snap);signals.append(sig);self.ledger.record_signal(sig,snap.source)
-                except Exception as exc:self.message=f"Ошибка данных {symbol}: {type(exc).__name__}: {exc}"
+                except Exception as exc:
+                    reason=f"{symbol}: {type(exc).__name__}: {exc}"
+                    data_rejections.append(reason)
+                    self.message=f"Ошибка данных {reason}"
             self.last_signals=signals;self.last_prices={k:{"bid":v.bid,"ask":v.ask,"observed_at":v.observed_at.timestamp()} for k,v in snapshots.items()};self.last_source=self.provider.name
             await self._manage_positions(snapshots)
             candidates=sorted((s for s in signals if s.eligible),key=lambda s:s.score,reverse=True)
@@ -47,7 +50,11 @@ class TradingEngine:
                 if candidate.symbol in open_symbols:continue
                 await self._consider_entry(candidate,snapshots[candidate.symbol])
                 if any(p.symbol==candidate.symbol for p in self.ledger.positions()):open_symbols.add(candidate.symbol)
-            if not self.ledger.positions() and not candidates:self.message="Сделок нет: ни один инструмент не прошёл все шесть уровней проверки."
+            if not self.ledger.positions() and not candidates:
+                if data_rejections:
+                    self.message="Входы заблокированы проверкой рыночных данных: "+"; ".join(data_rejections)
+                else:
+                    self.message="Сделок нет: ни один инструмент не прошёл все шесть уровней проверки."
             return signals
     def position_unrealized_pnl(self,position):
         quote=self.last_prices.get(position.symbol)
