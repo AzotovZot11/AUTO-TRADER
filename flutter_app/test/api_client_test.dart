@@ -56,7 +56,7 @@ void main() {
   test('performance request reads closed-trade statistics', () async {
     final client = MockClient((request) async {
       expect(request.url.path, '/api/performance');
-      return http.Response(jsonEncode({'closed_trades': 42, 'patterns': []}), 200);
+      return http.Response(jsonEncode({'closed_trades': 42, 'patterns': [], 'wilson_95_pct': [20.0, 60.0]}), 200);
     });
     final api = ApiClient(baseUrl: 'http://127.0.0.1:8765', apiKey: '', client: client);
     final result = await api.getPerformance();
