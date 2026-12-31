@@ -70,7 +70,7 @@ class TradingEngine:
     async def start(self,session_hours:float|None=None):
         if self.kill_switch_active:raise ValueError('Аварийный стоп активен. Сначала выполните ручной сброс.')
         if self.running:return
-        hours=session_hours or self.settings.session_hours
+        hours=self.settings.session_hours if session_hours is None else session_hours
         if not .1<=hours<=24:raise ValueError("Длительность сессии должна быть от 0.1 до 24 часов")
         self.running=True;self.started_at=datetime.now(timezone.utc);self.session_deadline=self.started_at.timestamp()+hours*3600;self.ledger.audit("SESSION_START",f"hours={hours}; provider={self.provider.name}");self.message=f"Мониторинг запущен на {hours:g} ч. PAPER MODE.";self._task=asyncio.create_task(self._loop())
     async def _loop(self):
