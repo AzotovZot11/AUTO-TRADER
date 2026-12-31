@@ -1,6 +1,8 @@
 # Changelog
 
 ## 0.3.0 — research engine expansion (in progress)
+- Added Flutter Android dashboard: API connection settings, secure key storage, live status refresh, finance panel, six filter results, positions, session controls and emergency stop.
+- Added Flutter API-client tests and an Android CI workflow that analyzes, tests and builds a release APK artifact.
 - Added persistent SQLite emergency kill switch with explicit manual reset; monitoring and manual scans are blocked while active.
 - Emergency paper exits require a sufficiently fresh cached quote; positions without one remain open and are reported rather than closed at a stale price.
 - Persisted risk cooldown timestamps across backend restarts.
