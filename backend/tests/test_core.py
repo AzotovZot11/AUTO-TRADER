@@ -244,4 +244,5 @@ def test_performance_report_groups_observed_results_by_pattern_and_setup(tmp_pat
     report=performance_report(ledger)
     pattern=next(x for x in report['patterns'] if x['name']=='bullish_engulfing')
     assert pattern['trades']==2 and pattern['observed_win_rate_pct']==50
+    assert len(report['wilson_95_pct'])==2 and len(pattern['wilson_95_pct'])==2
     assert {x['name'] for x in report['setups']}=={'trend_pullback','momentum_continuation'}
