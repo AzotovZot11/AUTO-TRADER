@@ -214,3 +214,8 @@ def test_ledger_migrates_legacy_trade_table(tmp_path):
     trade_id=ledger.open_trade('EURUSD','up',5,1.1,77,'migrated schema')
     trade=ledger.trades(1)[0]
     assert trade['id']==trade_id and trade['mode']=='paper' and trade['score']==77
+
+def test_csv_provider_rejects_path_traversal_symbol(tmp_path):
+    from auto_trader.data import CsvMarketDataProvider
+    with pytest.raises(ValueError,match='Invalid market symbol'):
+        asyncio.run(CsvMarketDataProvider(str(tmp_path)).get_snapshot('../secret'))
