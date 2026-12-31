@@ -1,4 +1,6 @@
 import os,secrets,csv,io
+from pathlib import Path
+from dotenv import load_dotenv
 from fastapi import FastAPI,HTTPException
 from fastapi.responses import StreamingResponse,JSONResponse
 from pydantic import BaseModel,Field
@@ -10,6 +12,7 @@ from .models import Candle
 from .performance import performance_report
 from .walk_forward import walk_forward_report
 
+load_dotenv(Path(__file__).resolve().parents[1]/'.env')
 settings=settings_from_env();source=os.getenv("AUTO_TRADER_DATA_SOURCE","demo").lower()
 if source=="csv":provider=CsvMarketDataProvider(os.getenv("AUTO_TRADER_CSV_DIR","market_data"))
 elif source=="stooq":provider=StooqMarketDataProvider(os.getenv("AUTO_TRADER_STOOQ_INTERVAL","d"))
