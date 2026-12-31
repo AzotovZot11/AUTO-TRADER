@@ -182,3 +182,18 @@ def test_paper_execution_applies_adverse_slippage_on_both_sides(tmp_path):
     adapter.close_position(position,1.001,'test')
     closed=ledger.trades(1)[0]
     assert closed['id']==trade_id and closed['exit']<1.001 and closed['pnl']<0
+
+def test_engine_respects_multiple_open_position_limit(tmp_path):
+    from auto_trader.data import MarketDataProvider
+    class MultiProvider(MarketDataProvider):
+        name='TEST MULTI QUOTES'
+        async def get_snapshot(self,symbol):
+            rng=__import__('random').Random(5);now=datetime.now(timezone.utc).replace(second=0,microsecond=0);price=1.1;candles=[]
+            for i in range(120):
+                delta=.000012+rng.gauss(0,.00004)+math.sin(i*.55)*.000015;op=price;close=price+delta;wick=.00001
+                candles.append(Candle(timestamp=now-timedelta(minutes=119-i),open=op,high=max(op,close)+wick,low=min(op,close)-wick,close=close,volume=100));price=close
+            return MarketSnapshot(symbol=symbol,candles=candles,bid=price-.000001,ask=price+.000001,observed_at=datetime.now(timezone.utc),source=self.name)
+    settings=Settings(watchlist=['EURUSD','GBPUSD'],max_open_positions=2)
+    ledger=Ledger(str(tmp_path/'multi.db'),1000);engine=TradingEngine(settings,MultiProvider(),ledger)
+    asyncio.run(engine.scan_once())
+    assert {p.symbol for p in ledger.positions()}=={'EURUSD','GBPUSD'}
