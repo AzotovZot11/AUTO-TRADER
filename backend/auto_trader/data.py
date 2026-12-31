@@ -1,9 +1,14 @@
 """Market data adapters. Demo is synthetic; CSV and Stooq are research sources."""
 from datetime import datetime,timedelta,timezone
-import csv,io,random
+import csv,io,random,re
 from pathlib import Path
 import httpx
 from .models import Candle,MarketSnapshot
+
+def _validate_symbol(symbol:str)->str:
+    value=symbol.strip().upper()
+    if not re.fullmatch(r'[A-Z0-9._-]{1,32}',value):raise ValueError('Invalid market symbol format')
+    return value
 
 class MarketDataProvider:
     name="abstract"
@@ -26,6 +31,7 @@ class CsvMarketDataProvider(MarketDataProvider):
     name="LOCAL CSV"
     def __init__(self,directory:str):self.directory=Path(directory)
     async def get_snapshot(self,symbol:str)->MarketSnapshot:
+        symbol=_validate_symbol(symbol)
         path=self.directory/f"{symbol}.csv"
         if not path.exists():raise FileNotFoundError(f"Missing quote file: {path}")
         with path.open(encoding="utf-8-sig",newline="") as f: rows=list(csv.DictReader(f))[-500:]
@@ -39,6 +45,7 @@ class StooqMarketDataProvider(MarketDataProvider):
     name="STOOQ PUBLIC DATA (DELAYED/RESEARCH)"
     def __init__(self,interval="d"):self.interval=interval
     async def get_snapshot(self,symbol:str)->MarketSnapshot:
+        symbol=_validate_symbol(symbol)
         base=symbol.lower(); codes=[base+".fx",base] if len(base)==6 and base.isalpha() else [base]; rows=[]
         async with httpx.AsyncClient(timeout=15,headers={"User-Agent":"AUTO-TRADER-research/0.3"}) as client:
             for code in codes:
