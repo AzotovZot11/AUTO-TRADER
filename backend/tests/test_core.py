@@ -168,3 +168,17 @@ def test_daily_risk_limit_includes_unrealized_loss(tmp_path):
     engine.last_prices['EURUSD']={'bid':1.0,'ask':1.001,'observed_at':datetime.now(timezone.utc).timestamp()}
     allowed,reason=engine.risk.approve(engine.unrealized_pnl())
     assert not allowed and 'плавающего PnL' in reason
+
+def test_paper_execution_applies_adverse_slippage_on_both_sides(tmp_path):
+    from auto_trader.execution import PaperExecutionAdapter
+    from auto_trader.models import Signal
+    ledger=Ledger(str(tmp_path/'slippage.db'),1000)
+    adapter=PaperExecutionAdapter(ledger,fee_bps=0,slippage_bps=10)
+    signal=Signal(symbol='EURUSD',direction='up',score=80,confidence_label='test',eligible=True,reasons=[],gates=[])
+    snapshot=MarketSnapshot(symbol='EURUSD',candles=[],bid=1.0,ask=1.001,source='TEST')
+    trade_id=adapter.open_position(signal,snapshot,100)
+    position=ledger.positions()[0]
+    assert position.entry_price>snapshot.ask
+    adapter.close_position(position,1.001,'test')
+    closed=ledger.trades(1)[0]
+    assert closed['id']==trade_id and closed['exit']<1.001 and closed['pnl']<0
