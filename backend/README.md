@@ -45,5 +45,11 @@ python -m pytest -q
 python -m compileall -q auto_trader tests
 ```
 
+## Emergency stop
+- `POST /api/kill` persists a kill-switch state, stops the scan loop and closes paper positions only when a sufficiently fresh cached quote is available.
+- If a position has no fresh quote, it remains open and is explicitly reported; the kill switch still blocks all new scans and entries.
+- `POST /api/kill/reset` manually clears the persistent stop state. It does not restart monitoring.
+- `POST /api/stop` only stops monitoring; use the emergency endpoint when you intend to activate the fail-closed guard.
+
 ## Important
 The 0.3 migration is still in progress. This backend README does not claim that the Flutter dashboard has been migrated. Do not connect real money or enable live orders based on this research build.
