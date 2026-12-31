@@ -10,6 +10,15 @@ def _validate_symbol(symbol:str)->str:
     if not re.fullmatch(r'[A-Z0-9._-]{1,32}',value):raise ValueError('Invalid market symbol format')
     return value
 
+
+def _validate_candles(candles:list[Candle],symbol:str)->None:
+    if len(candles)<2: raise ValueError(f'{symbol}: insufficient candles')
+    for index,candle in enumerate(candles):
+        if candle.low<=0 or candle.high<candle.low or candle.high<max(candle.open,candle.close) or candle.low>min(candle.open,candle.close):
+            raise ValueError(f'{symbol}: invalid OHLC at candle {index}')
+        if index and candle.timestamp<=candles[index-1].timestamp:
+            raise ValueError(f'{symbol}: duplicate or out-of-order candle timestamp at row {index}')
+
 class MarketDataProvider:
     name="abstract"
     async def get_snapshot(self,symbol:str)->MarketSnapshot: raise NotImplementedError
@@ -37,8 +46,9 @@ class CsvMarketDataProvider(MarketDataProvider):
         with path.open(encoding="utf-8-sig",newline="") as f: rows=list(csv.DictReader(f))[-500:]
         candles=[Candle(timestamp=datetime.fromisoformat(r["timestamp"].replace("Z","+00:00")),open=float(r["open"]),high=float(r["high"]),low=float(r["low"]),close=float(r["close"]),volume=float(r.get("volume") or 0)) for r in rows]
         if len(candles)<40:raise ValueError(f"{symbol}.csv requires at least 40 candles")
+        _validate_candles(candles,symbol)
         last=candles[-1].close; spread=last*.00002
-        return MarketSnapshot(symbol=symbol,candles=candles,bid=last-spread/2,ask=last+spread/2,observed_at=datetime.now(timezone.utc),source=self.name)
+        return MarketSnapshot(symbol=symbol,candles=candles,bid=last-spread/2,ask=last+spread/2,observed_at=candles[-1].timestamp,source=self.name)
 
 class StooqMarketDataProvider(MarketDataProvider):
     """Public delayed/daily research feed; not an executable quote source."""
@@ -55,5 +65,6 @@ class StooqMarketDataProvider(MarketDataProvider):
                     if rows:break
         if len(rows)<40:raise ValueError(f"Stooq returned insufficient history for {symbol}")
         candles=[Candle(timestamp=datetime.fromisoformat(r["Date"]).replace(tzinfo=timezone.utc),open=float(r["Open"]),high=float(r["High"]),low=float(r["Low"]),close=float(r["Close"]),volume=float(r.get("Volume") or 0)) for r in rows]
+        _validate_candles(candles,symbol)
         last=candles[-1].close; spread=last*.0001
-        return MarketSnapshot(symbol=symbol,candles=candles,bid=last-spread/2,ask=last+spread/2,observed_at=datetime.now(timezone.utc),source=self.name)
+        return MarketSnapshot(symbol=symbol,candles=candles,bid=last-spread/2,ask=last+spread/2,observed_at=candles[-1].timestamp,source=self.name)
