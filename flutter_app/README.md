@@ -6,6 +6,7 @@ Dark mobile dashboard for the local AUTO-TRADER paper engine.
 - Connects to the local backend using a computer LAN address and optional API key.
 - Stores the API key with platform secure storage.
 - Shows balance, equity, realized PnL and daily PnL.
+- Records virtual deposits/withdrawals in the local ledger; these are bookkeeping entries, not bank transfers.
 - Shows all six signal gates, open paper positions and active data source.
 - Starts/stops 1-hour or 5-hour sessions.
 - Exposes manual scan and persistent emergency-stop/reset controls.
