@@ -12,14 +12,14 @@ class Ledger:
             self.db.execute("PRAGMA journal_mode=WAL");self.db.execute("PRAGMA foreign_keys=ON")
             self.db.executescript('''
             CREATE TABLE IF NOT EXISTS account(id INTEGER PRIMARY KEY CHECK(id=1),initial_balance REAL NOT NULL,created TEXT NOT NULL);
-            CREATE TABLE IF NOT EXISTS trades(id INTEGER PRIMARY KEY AUTOINCREMENT,symbol TEXT NOT NULL,direction TEXT NOT NULL,stake REAL NOT NULL,entry REAL NOT NULL,opened TEXT NOT NULL,status TEXT NOT NULL,exit REAL,closed TEXT,pnl REAL NOT NULL DEFAULT 0,mode TEXT NOT NULL DEFAULT 'paper',score REAL NOT NULL DEFAULT 0,reason TEXT NOT NULL DEFAULT '');
+            CREATE TABLE IF NOT EXISTS trades(id INTEGER PRIMARY KEY AUTOINCREMENT,symbol TEXT NOT NULL,direction TEXT NOT NULL,stake REAL NOT NULL,entry REAL NOT NULL,opened TEXT NOT NULL,status TEXT NOT NULL,exit REAL,closed TEXT,pnl REAL NOT NULL DEFAULT 0,mode TEXT NOT NULL DEFAULT 'paper',score REAL NOT NULL DEFAULT 0,reason TEXT NOT NULL DEFAULT '',signal_details TEXT NOT NULL DEFAULT '{}');
             CREATE TABLE IF NOT EXISTS cash_events(id INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT NOT NULL,amount REAL NOT NULL,note TEXT NOT NULL,created TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS signals(id INTEGER PRIMARY KEY AUTOINCREMENT,symbol TEXT NOT NULL,direction TEXT NOT NULL,score REAL NOT NULL,eligible INTEGER NOT NULL,created TEXT NOT NULL,details TEXT NOT NULL,source TEXT NOT NULL DEFAULT '');
             CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,event TEXT NOT NULL,details TEXT NOT NULL,created TEXT NOT NULL);\n            CREATE TABLE IF NOT EXISTS system_state(key TEXT PRIMARY KEY,value TEXT NOT NULL,updated TEXT NOT NULL);
             ''')
             self.db.execute("INSERT OR IGNORE INTO account(id,initial_balance,created) VALUES(1,?,?)",(initial_balance,datetime.now(timezone.utc).isoformat()))
             existing={row['name'] for row in self.db.execute('PRAGMA table_info(trades)').fetchall()}
-            for column,definition in [('pnl','REAL NOT NULL DEFAULT 0'),('mode',"TEXT NOT NULL DEFAULT 'paper'"),('score','REAL NOT NULL DEFAULT 0'),('reason',"TEXT NOT NULL DEFAULT ''"),('exit','REAL'),('closed','TEXT')]:
+            for column,definition in [('pnl','REAL NOT NULL DEFAULT 0'),('mode',"TEXT NOT NULL DEFAULT 'paper'"),('score','REAL NOT NULL DEFAULT 0'),('reason',"TEXT NOT NULL DEFAULT ''"),('exit','REAL'),('closed','TEXT'),('signal_details',\"TEXT NOT NULL DEFAULT '{}'\")]:
                 if column not in existing:self.db.execute(f'ALTER TABLE trades ADD COLUMN {column} {definition}')
             self.db.commit()
     def _now(self):return datetime.now(timezone.utc).isoformat()
@@ -46,10 +46,11 @@ class Ledger:
     def record_signal(self,s,source=""):
         details=json.dumps({"gates":[g.model_dump(mode='json') for g in s.gates],"patterns":s.pattern_matches,"setups":s.strategy_matches,"ensemble":s.ensemble},ensure_ascii=False)
         with self.lock:self.db.execute("INSERT INTO signals(symbol,direction,score,eligible,created,details,source) VALUES(?,?,?,?,?,?,?)",(s.symbol,s.direction,s.score,int(s.eligible),s.created_at.isoformat(),details,source));self.db.commit()
-    def open_trade(self,symbol,direction,stake,entry,score=0,reason=""):
+    def open_trade(self,symbol,direction,stake,entry,score=0,reason="",metadata=None):
         if direction not in ('up','down') or stake<=0 or entry<=0:raise ValueError("Invalid paper trade")
+        details=json.dumps(metadata or {},ensure_ascii=False)
         with self.lock:
-            cur=self.db.execute("INSERT INTO trades(symbol,direction,stake,entry,opened,status,score,reason) VALUES(?,?,?,?,?,'open',?,?)",(symbol,direction,stake,entry,self._now(),score,reason));self.db.commit();self.audit("PAPER_OPEN",f"{symbol} {direction} stake={stake:.4f} entry={entry}");return cur.lastrowid
+            cur=self.db.execute("INSERT INTO trades(symbol,direction,stake,entry,opened,status,score,reason,signal_details) VALUES(?,?,?,?,?,'open',?,?,?)",(symbol,direction,stake,entry,self._now(),score,reason,details));self.db.commit();self.audit("PAPER_OPEN",f"{symbol} {direction} stake={stake:.4f} entry={entry}");return cur.lastrowid
     def close_trade(self,trade_id,exit_price,pnl,reason="expiry"):
         with self.lock:
             cur=self.db.execute("UPDATE trades SET status='closed',exit=?,closed=?,pnl=?,reason=reason||? WHERE id=? AND status='open'",(exit_price,self._now(),pnl,f"; close={reason}",trade_id));self.db.commit()
