@@ -16,7 +16,7 @@ Items are marked complete only after implementation and checks.
 - [x] Add positive synthetic fixtures for all 28 registered candle detectors.
 - [x] Add deterministic synthetic fixtures for all five independent setup families.
 - [ ] Add robust OHLCV gap/duplicate/freshness policies per provider.
-- [x] Persist pattern/setup metadata with paper entries and report observed per-pattern/per-setup results with Wilson intervals.
+- [x] Persist pattern/setup metadata with paper entries and report observed per-pattern/per-setup results with Wilson intervals using the complete closed-trade history.
 
 ## Phase 3 — Research-quality backtesting
 - [x] Chronological train/validation/test split and walk-forward reporting.
