@@ -19,12 +19,14 @@ Dark mobile dashboard for the local AUTO-TRADER paper engine.
 5. Keep the phone and computer on the same trusted Wi-Fi network. Do not expose port 8765 to the public internet.
 
 ## Build
-Install Flutter stable and Android SDK, then:
+Install Flutter stable and Android SDK, then run `build_apk.bat` on Windows, or:
 ```bash
 flutter pub get
 flutter analyze
 flutter test
 flutter build apk --release
 ```
+
+If the Android platform folder has not been generated yet, run `setup_android.bat` first.
 
 The GitHub Actions workflow also builds a release APK artifact when Flutter source changes.
