@@ -13,7 +13,8 @@ Items are marked complete only after implementation and checks.
 - [x] Add 28 deterministic candlestick detectors with direction and context tags.
 - [x] Add trend-pullback, breakout/retest, range-rejection, momentum-continuation and reversal-confirmation setup detectors.
 - [x] Add directional ensemble scoring and signal metadata.
-- [ ] Expand synthetic fixture coverage for every detector and strategy.
+- [x] Add positive synthetic fixtures for all 28 registered candle detectors.
+- [ ] Expand synthetic fixture coverage for every independent setup strategy.
 - [ ] Add robust OHLCV gap/duplicate/freshness policies per provider.
 
 ## Phase 3 — Research-quality backtesting
@@ -28,8 +29,11 @@ Items are marked complete only after implementation and checks.
 - [x] Paper open/close lifecycle and SQLite audit ledger.
 - [x] Position sizing, daily loss limit, open-position cap and loss-streak cooldown.
 - [x] Kill/stop control for monitoring session; live execution fails closed.
-- [ ] Add persistent risk state, equity-based drawdown guard and explicit emergency kill-switch state.
-- [ ] Add stronger idempotency and recovery tests.
+- [x] Add persistent risk state, equity-aware daily loss guard including floating PnL, and explicit emergency kill-switch state.
+- [x] Block manual scans and session restarts while the persistent kill switch is active.
+- [x] Require a fresh cached quote before emergency paper exits; report positions that cannot be safely marked.
+- [x] Add tests for kill-switch persistence, restart lockout, manual scan lockout, fresh/stale quote exits, reserved capital and floating-loss limits.
+- [ ] Add stronger order idempotency and database recovery tests.
 
 ## Phase 5 — API and mobile dashboard
 - [x] Local API, status, start/stop, scan, ledger, performance, CSV export and backtest endpoints.
