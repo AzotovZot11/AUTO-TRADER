@@ -15,7 +15,7 @@ class Ledger:
             CREATE TABLE IF NOT EXISTS trades(id INTEGER PRIMARY KEY AUTOINCREMENT,symbol TEXT NOT NULL,direction TEXT NOT NULL,stake REAL NOT NULL,entry REAL NOT NULL,opened TEXT NOT NULL,status TEXT NOT NULL,exit REAL,closed TEXT,pnl REAL NOT NULL DEFAULT 0,mode TEXT NOT NULL DEFAULT 'paper',score REAL NOT NULL DEFAULT 0,reason TEXT NOT NULL DEFAULT '');
             CREATE TABLE IF NOT EXISTS cash_events(id INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT NOT NULL,amount REAL NOT NULL,note TEXT NOT NULL,created TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS signals(id INTEGER PRIMARY KEY AUTOINCREMENT,symbol TEXT NOT NULL,direction TEXT NOT NULL,score REAL NOT NULL,eligible INTEGER NOT NULL,created TEXT NOT NULL,details TEXT NOT NULL,source TEXT NOT NULL DEFAULT '');
-            CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,event TEXT NOT NULL,details TEXT NOT NULL,created TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,event TEXT NOT NULL,details TEXT NOT NULL,created TEXT NOT NULL);\n            CREATE TABLE IF NOT EXISTS system_state(key TEXT PRIMARY KEY,value TEXT NOT NULL,updated TEXT NOT NULL);
             ''')
             self.db.execute("INSERT OR IGNORE INTO account(id,initial_balance,created) VALUES(1,?,?)",(initial_balance,datetime.now(timezone.utc).isoformat()));self.db.commit()
     def _now(self):return datetime.now(timezone.utc).isoformat()
