@@ -11,8 +11,9 @@ class SixLevelAnalyzer:
     def analyze(self, snap: MarketSnapshot) -> Signal:
         c=snap.candles; closes=series(c); gates=[]; reasons=[]
         pattern_matches=[m.__dict__ for m in detect_patterns(c)]
-        strategy_matches=[m.__dict__ for m in evaluate_setups(c)]
-        ensemble=ensemble_score(evaluate_setups(c))
+        setup_matches=evaluate_setups(c)
+        strategy_matches=[m.__dict__ for m in setup_matches]
+        ensemble=ensemble_score(setup_matches)
         def gate(name, passed, score, detail): gates.append(GateResult(name=name,passed=bool(passed),score=float(max(0,min(100,score))),detail=detail))
         if len(c)<40:
             gate("1. Качество данных",False,0,"Нужно минимум 40 свечей")
