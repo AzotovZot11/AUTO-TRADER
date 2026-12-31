@@ -38,10 +38,10 @@ class AutoTraderApp extends StatelessWidget {
 }
 
 class ApiClient {
-  final http.Client _client = http.Client();
+  final http.Client _client;
   String baseUrl;
   String apiKey;
-  ApiClient({required this.baseUrl, required this.apiKey});
+  ApiClient({required this.baseUrl, required this.apiKey, http.Client? client}) : _client = client ?? http.Client();
 
   Map<String, String> get _headers => {
         'Content-Type': 'application/json',
