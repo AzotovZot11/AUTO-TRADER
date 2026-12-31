@@ -246,3 +246,14 @@ def test_performance_report_groups_observed_results_by_pattern_and_setup(tmp_pat
     assert pattern['trades']==2 and pattern['observed_win_rate_pct']==50
     assert len(report['wilson_95_pct'])==2 and len(pattern['wilson_95_pct'])==2
     assert {x['name'] for x in report['setups']}=={'trend_pullback','momentum_continuation'}
+
+def test_execution_stress_test_compares_three_cost_regimes():
+    now=datetime(2024,1,1,tzinfo=timezone.utc);candles=[];price=1.1
+    for i in range(500):
+        drift=.000015 if (i//80)%2==0 else -.000015;op=price;close=price+drift+math.sin(i*.7)*.00008
+        candles.append(Candle(timestamp=now+timedelta(minutes=i),open=op,high=max(op,close)+.00003,low=min(op,close)-.00003,close=close,volume=100));price=close
+    report=Backtester(Settings()).stress_test('TEST',candles)
+    scenarios=report['scenarios']
+    assert [s['scenario'] for s in scenarios]==['base','moderate_costs','severe_costs']
+    assert scenarios[0]['spread_bps']<scenarios[1]['spread_bps']<scenarios[2]['spread_bps']
+    assert scenarios[0]['slippage_bps']<scenarios[1]['slippage_bps']<scenarios[2]['slippage_bps']
