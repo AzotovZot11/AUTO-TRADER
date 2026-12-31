@@ -41,4 +41,16 @@ void main() {
     expect(result['running'], isTrue);
     api.dispose();
   });
+  test('cash ledger request is explicitly routed to virtual API endpoint', () async {
+    final client = MockClient((request) async {
+      expect(request.url.path, '/api/deposit');
+      expect(jsonDecode(request.body), {'amount': 25.5, 'note': 'test ledger entry'});
+      return http.Response(jsonEncode({'balance': 1025.5}), 200);
+    });
+    final api = ApiClient(baseUrl: 'http://127.0.0.1:8765', apiKey: '', client: client);
+    final result = await api.cashEvent(true, 25.5, 'test ledger entry');
+    expect(result['balance'], 1025.5);
+    api.dispose();
+  });
+
 }
