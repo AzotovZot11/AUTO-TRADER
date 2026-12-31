@@ -75,6 +75,10 @@ def withdrawal(req:CashRequest):
 def backtest(req:BacktestRequest):
     try:return Backtester(settings).run(req.symbol.upper(),req.candles,req.start_balance,req.spread_bps,req.fee_bps,req.expiry_bars,req.warmup).model_dump(mode='json')
     except ValueError as e:raise HTTPException(400,str(e))
+@app.post('/api/backtest/stress')
+def backtest_stress(req:BacktestRequest):
+    try:return Backtester(settings).stress_test(req.symbol.upper(),req.candles,req.start_balance,req.expiry_bars,req.warmup)
+    except ValueError as e:raise HTTPException(400,str(e))
 @app.post('/api/backtest/walk-forward')
 def backtest_walk_forward(req:BacktestRequest):
     try:return walk_forward_report(req.symbol.upper(),req.candles,settings,req.start_balance,req.spread_bps,req.fee_bps,req.expiry_bars,req.warmup)
