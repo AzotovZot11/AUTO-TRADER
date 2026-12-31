@@ -1,33 +1,51 @@
 # AUTO-TRADER
 
-Platform-independent trading research and paper-trading system.
+Platform-independent market-analysis and paper-trading research system.
 
-> **Current status:** repository connected. The 0.2 source archive has not yet been migrated or independently audited in this repository. No live trading is enabled.
+<small>Development line: 0.3.0 · Live order execution: disabled</small>
 
-## Goals
+## Current repository status
 
-- Ingest and normalize OHLCV market data from clearly identified sources.
-- Detect candlestick patterns and contextual market setups.
-- Combine independent strategies with transparent scoring.
-- Backtest chronologically with transaction costs and walk-forward validation.
-- Simulate orders in a paper broker with realistic execution assumptions.
-- Enforce position sizing, drawdown limits, cooldowns and a kill switch.
-- Maintain an auditable SQLite ledger and performance statistics.
-- Expose a local API and mobile dashboard.
+- Python backend core from the 0.2 archive has been migrated.
+- 28 deterministic candlestick detectors and five independent setup families are added.
+- Signal records now include pattern matches, setup matches and directional ensemble evidence.
+- The six original filters, SQLite paper ledger, local API, CSV/Stooq research adapters and next-bar backtester are retained.
+- Flutter dashboard migration and APK verification remain outstanding.
+
+## Architecture and roadmap
+
+- [Backend guide](backend/README.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Implementation roadmap](docs/ROADMAP.md)
+- [Changelog](CHANGELOG.md)
 
 ## Safety and data integrity
 
 - Synthetic, historical and live data must be labelled distinctly.
-- Pattern strength is not a win probability.
-- Probabilities may only be calibrated on adequate out-of-sample data.
-- Never use future candles in signals or backtests.
+- Pattern strength and setup scores are heuristic evidence scores, not win probabilities.
+- Historical win rates are only reported from closed paper trades, with sample counts and Wilson intervals.
+- No look-ahead in signal generation; backtests use next-bar entry.
 - Real order execution stays disabled until official API access, legal availability and strategy robustness are independently checked.
 - Never commit API keys, passwords, tokens, private keys or account credentials.
 
-## Planned architecture
+## Backend quick start (Windows PowerShell)
 
-See [Architecture](docs/ARCHITECTURE.md) and [Roadmap](docs/ROADMAP.md).
+```powershell
+cd backend
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m uvicorn auto_trader.api:app --host 127.0.0.1 --port 8765
+```
 
-## Development
+Open `http://127.0.0.1:8765/docs` for the local API.
 
-The exact setup and test commands will be documented after the 0.2 source archive has been migrated and verified. This initial documentation commit is not a runnable release.
+## Tests
+
+```powershell
+cd backend
+python -m pytest -q
+python -m compileall -q auto_trader tests
+```
+
+This is a research and paper-trading project, not a promise of returns or a ready-to-use real-money trading bot.
