@@ -117,7 +117,7 @@ class _DashboardPageState extends State<DashboardPage> {
     await _refresh();
     if (!mounted) return;
     _timer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (_connected && !_loading) _refresh(silent: true);
+      if (!_loading) _refresh(silent: true);
     });
   }
 
