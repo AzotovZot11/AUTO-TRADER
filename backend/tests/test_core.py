@@ -133,3 +133,23 @@ def test_kill_switch_blocks_manual_scan(tmp_path):
     result=asyncio.run(engine.scan_once())
     assert result==[] and 'АВАРИЙНЫЙ СТОП' in engine.message
     assert ledger.positions()==[]
+
+def test_kill_switch_closes_paper_position_using_fresh_quote(tmp_path):
+    path=str(tmp_path/'kill-close.db');ledger=Ledger(path,1000)
+    ledger.open_trade('EURUSD','up',10,1.1,80)
+    engine=TradingEngine(Settings(),DemoMarketDataProvider(),ledger)
+    engine.last_prices['EURUSD']={'bid':1.09,'ask':1.091,'observed_at':datetime.now(timezone.utc).timestamp()}
+    result=asyncio.run(engine.activate_kill_switch())
+    assert result['kill_switch_active'] is True
+    assert ledger.positions()==[]
+    assert ledger.trades(1)[0]['reason'].endswith('emergency-kill-switch')
+
+def test_kill_switch_keeps_position_if_quote_is_stale(tmp_path):
+    ledger=Ledger(str(tmp_path/'kill-stale.db'),1000)
+    ledger.open_trade('EURUSD','up',10,1.1,80)
+    engine=TradingEngine(Settings(),DemoMarketDataProvider(),ledger)
+    engine.last_prices['EURUSD']={'bid':1.09,'ask':1.091,'observed_at':0}
+    result=asyncio.run(engine.activate_kill_switch())
+    assert result['kill_switch_active'] is True
+    assert [p.symbol for p in ledger.positions()]==['EURUSD']
+    assert 'Нет свежей котировки' in result['message']
