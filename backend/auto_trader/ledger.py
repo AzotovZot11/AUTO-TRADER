@@ -19,7 +19,7 @@ class Ledger:
             ''')
             self.db.execute("INSERT OR IGNORE INTO account(id,initial_balance,created) VALUES(1,?,?)",(initial_balance,datetime.now(timezone.utc).isoformat()))
             existing={row['name'] for row in self.db.execute('PRAGMA table_info(trades)').fetchall()}
-            for column,definition in [('pnl','REAL NOT NULL DEFAULT 0'),('mode',\"TEXT NOT NULL DEFAULT 'paper'\"),('score','REAL NOT NULL DEFAULT 0'),('reason',\"TEXT NOT NULL DEFAULT ''\"),('exit','REAL'),('closed','TEXT')]:
+            for column,definition in [('pnl','REAL NOT NULL DEFAULT 0'),('mode',"TEXT NOT NULL DEFAULT 'paper'"),('score','REAL NOT NULL DEFAULT 0'),('reason',"TEXT NOT NULL DEFAULT ''"),('exit','REAL'),('closed','TEXT')]:
                 if column not in existing:self.db.execute(f'ALTER TABLE trades ADD COLUMN {column} {definition}')
             self.db.commit()
     def _now(self):return datetime.now(timezone.utc).isoformat()
