@@ -84,10 +84,7 @@ class TradingEngine:
                 remaining.append(position.symbol)
                 continue
             exit_price=quote["bid"] if position.direction=="up" else quote["ask"]
-            ret=((exit_price/position.entry_price)-1)*(1 if position.direction=="up" else -1)
-            gross=position.stake*ret
-            fees=position.stake*(2*self.settings.estimated_fee_bps/10000)
-            self.execution.close_position(position,exit_price,gross-fees,"emergency-kill-switch")
+            self.execution.close_position(position,exit_price,"emergency-kill-switch")
         self.ledger.audit("KILL_SWITCH_ACTIVATED",f"remaining_positions_without_quote={remaining}")
         self.message="АВАРИЙНЫЙ СТОП: новые входы запрещены; все позиции с доступной котировкой закрыты."
         if remaining:self.message+=f" Нет свежей котировки для закрытия: {', '.join(remaining)}."
