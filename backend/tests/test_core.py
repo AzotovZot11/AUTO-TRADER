@@ -274,3 +274,35 @@ def test_market_data_validation_rejects_impossible_ohlc():
     candles[1].high=.95
     with pytest.raises(ValueError,match='invalid OHLC'):
         _validate_candles(candles,'TEST')
+
+
+def test_engine_blocks_stale_snapshot_before_signal_or_entry(tmp_path):
+    from auto_trader.data import MarketDataProvider
+    class StaleProvider(MarketDataProvider):
+        name='TEST STALE'
+        async def get_snapshot(self,symbol):
+            snap=await DemoMarketDataProvider().get_snapshot(symbol)
+            snap.observed_at=datetime.now(timezone.utc)-timedelta(seconds=1000)
+            return snap
+    ledger=Ledger(str(tmp_path/'stale-feed.db'),1000)
+    engine=TradingEngine(Settings(max_data_age_seconds=30),StaleProvider(),ledger)
+    result=asyncio.run(engine.scan_once())
+    assert result==[] and ledger.positions()==[]
+    assert 'Устаревшая котировка' in engine.message
+
+def test_engine_blocks_abnormal_spread_before_entry(tmp_path):
+    from auto_trader.data import MarketDataProvider
+    class WideSpreadProvider(MarketDataProvider):
+        name='TEST WIDE SPREAD'
+        async def get_snapshot(self,symbol):
+            snap=await DemoMarketDataProvider().get_snapshot(symbol)
+            mid=(snap.ask+snap.bid)/2
+            snap.bid=mid*.999
+            snap.ask=mid*1.001
+            snap.observed_at=datetime.now(timezone.utc)
+            return snap
+    ledger=Ledger(str(tmp_path/'wide-spread.db'),1000)
+    engine=TradingEngine(Settings(max_spread_bps=5),WideSpreadProvider(),ledger)
+    result=asyncio.run(engine.scan_once())
+    assert result==[] and ledger.positions()==[]
+    assert 'Аномальный спред' in engine.message
