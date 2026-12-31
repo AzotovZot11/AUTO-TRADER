@@ -5,7 +5,7 @@ def wilson_interval(wins:int,n:int,z:float=1.96):
     if n==0:return [0.0,0.0]
     p=wins/n; den=1+z*z/n; center=(p+z*z/(2*n))/den
     half=z*sqrt((p*(1-p)+z*z/(4*n))/n)/den
-    return [max(0,(center-half)*100),min(1,(center+half)*100)]
+    return [max(0,(center-half)*100),min(100,(center+half)*100)]
 
 def performance_report(ledger:Ledger):
     trades=[t for t in ledger.trades(1000) if t['status']=='closed']
