@@ -9,7 +9,6 @@ void main() => runApp(const AutoTraderApp());
 
 const _bg = Color(0xFF090D16);
 const _panel = Color(0xFF121A29);
-const _panel2 = Color(0xFF192438);
 const _accent = Color(0xFF42D6A4);
 const _muted = Color(0xFF93A2B8);
 const _danger = Color(0xFFFF647C);
@@ -269,7 +268,7 @@ class _DashboardPageState extends State<DashboardPage> {
     final message = _error ?? (_status['message']?.toString() ?? 'Ожидание подключения');
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(16), border: Border.all(color: _connected ? _accent.withOpacity(.28) : _danger.withOpacity(.25))),
+      decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(16), border: Border.all(color: _connected ? _accent.withValues(alpha: .28) : _danger.withValues(alpha: .25))),
       child: Row(children: [
         Icon(_connected ? Icons.check_circle_rounded : Icons.info_outline_rounded, color: _connected ? _accent : _danger),
         const SizedBox(width: 10),
@@ -289,7 +288,7 @@ class _DashboardPageState extends State<DashboardPage> {
       decoration: BoxDecoration(
         gradient: const LinearGradient(colors: [Color(0xFF17263A), Color(0xFF111A2A)], begin: Alignment.topLeft, end: Alignment.bottomRight),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _accent.withOpacity(.18)),
+        border: Border.all(color: _accent.withValues(alpha: .18)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -316,7 +315,7 @@ class _DashboardPageState extends State<DashboardPage> {
         const SizedBox(height: 10),
         Row(children: [
           Expanded(child: OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(foregroundColor: _danger, side: BorderSide(color: _danger.withOpacity(.45)), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+            style: OutlinedButton.styleFrom(foregroundColor: _danger, side: BorderSide(color: _danger.withValues(alpha: .45)), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
             onPressed: !_connected || _loading || killed ? null : () => _confirmKill(),
             icon: const Icon(Icons.emergency_rounded, size: 18),
             label: const Text('АВАРИЙНЫЙ СТОП', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
@@ -340,9 +339,9 @@ class _DashboardPageState extends State<DashboardPage> {
     return OutlinedButton(
       onPressed: () => setState(() => _sessionHours = hours),
       style: OutlinedButton.styleFrom(
-        backgroundColor: selected ? _accent.withOpacity(.13) : Colors.transparent,
+        backgroundColor: selected ? _accent.withValues(alpha: .13) : Colors.transparent,
         foregroundColor: selected ? _accent : _muted,
-        side: BorderSide(color: selected ? _accent : _muted.withOpacity(.25)),
+        side: BorderSide(color: selected ? _accent : _muted.withValues(alpha: .25)),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       child: Text('${hours.toInt()} ЧАС${hours == 1 ? '' : 'ОВ'}', style: const TextStyle(fontWeight: FontWeight.w800, letterSpacing: .6)),
@@ -365,7 +364,7 @@ class _DashboardPageState extends State<DashboardPage> {
       childAspectRatio: 1.75,
       children: items.map((item) => Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withOpacity(.04))),
+        decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withValues(alpha: .04))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Row(children: [Icon(item.$3, size: 16, color: _muted), const SizedBox(width: 6), Text(item.$1, style: const TextStyle(color: _muted, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: .7))]),
           FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(item.$2, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: item.$4))),
@@ -469,7 +468,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Widget _pill(String text, Color color) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-        decoration: BoxDecoration(color: color.withOpacity(.12), borderRadius: BorderRadius.circular(30)),
+        decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(30)),
         child: Text(text, style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .5)),
       );
 
