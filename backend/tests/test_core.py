@@ -174,7 +174,7 @@ def test_paper_execution_applies_adverse_slippage_on_both_sides(tmp_path):
     from auto_trader.models import Signal
     ledger=Ledger(str(tmp_path/'slippage.db'),1000)
     adapter=PaperExecutionAdapter(ledger,fee_bps=0,slippage_bps=10)
-    signal=Signal(symbol='EURUSD',direction='up',score=80,confidence_label='test',eligible=True,reasons=[],gates=[])
+    signal=Signal(symbol='EURUSD',direction='up',score=80,confidence_label='test',eligible=True,reasons=[],gates=[],pattern_matches=[{'name':'bullish_engulfing'}],strategy_matches=[{'name':'trend_pullback'}],ensemble={'direction':'bullish'})
     snapshot=MarketSnapshot(symbol='EURUSD',candles=[],bid=1.0,ask=1.001,source='TEST')
     trade_id=adapter.open_position(signal,snapshot,100)
     position=ledger.positions()[0]
@@ -182,6 +182,8 @@ def test_paper_execution_applies_adverse_slippage_on_both_sides(tmp_path):
     adapter.close_position(position,1.001,'test')
     closed=ledger.trades(1)[0]
     assert closed['id']==trade_id and closed['exit']<1.001 and closed['pnl']<0
+    details=__import__('json').loads(closed['signal_details'])
+    assert details['patterns']==['bullish_engulfing'] and details['setups']==['trend_pullback']
 
 def test_engine_respects_multiple_open_position_limit(tmp_path):
     from auto_trader.data import MarketDataProvider
