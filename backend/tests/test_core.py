@@ -231,3 +231,15 @@ def test_stale_position_quote_uses_conservative_stop_loss_mark(tmp_path):
     engine=TradingEngine(Settings(paper_stop_loss_pct=.25,estimated_fee_bps=1),DemoMarketDataProvider(),ledger)
     engine.last_prices['EURUSD']={'bid':1.099,'ask':1.1,'observed_at':0}
     assert engine.unrealized_pnl()==pytest.approx(-.27)
+
+def test_performance_report_groups_observed_results_by_pattern_and_setup(tmp_path):
+    from auto_trader.performance import performance_report
+    ledger=Ledger(str(tmp_path/'pattern-stats.db'),1000)
+    first=ledger.open_trade('EURUSD','up',10,1.1,80,'test',{'patterns':['bullish_engulfing'],'setups':['trend_pullback']})
+    second=ledger.open_trade('EURUSD','up',10,1.1,80,'test',{'patterns':['bullish_engulfing'],'setups':['momentum_continuation']})
+    ledger.close_trade(first,1.11,1,'test-win')
+    ledger.close_trade(second,1.09,-1,'test-loss')
+    report=performance_report(ledger)
+    pattern=next(x for x in report['patterns'] if x['name']=='bullish_engulfing')
+    assert pattern['trades']==2 and pattern['observed_win_rate_pct']==50
+    assert {x['name'] for x in report['setups']}=={'trend_pullback','momentum_continuation'}
