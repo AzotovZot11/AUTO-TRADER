@@ -12,6 +12,7 @@
 - Daily risk checks now include floating PnL and calculate the UTC-day starting equity from ledger activity.
 - Withdrawals cannot consume capital reserved by open paper positions.
 - Added configurable adverse slippage on paper entries/exits and included it in backtests and floating-equity estimates.
+- Added a portfolio-wide exposure cap so increasing the concurrent position limit cannot multiply risk without bound.
 - Migrated the Python backend core from the 0.2 archive into the repository.
 - Added 28 deterministic OHLC pattern detectors with direction, morphology score and context tags.
 - Added independent trend-pullback, breakout/retest, range-rejection, momentum-continuation and reversal-confirmation setup detectors.
