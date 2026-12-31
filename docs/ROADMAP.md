@@ -21,7 +21,8 @@ Items are marked complete only after implementation and checks.
 - [x] Chronological train/validation/test split and walk-forward reporting.
 - [x] Next-bar paper entry, spread, fees, stop-loss, take-profit and expiry model.
 - [x] Win-rate sample size and Wilson confidence intervals for paper history.
-- [ ] Add explicit slippage model and execution stress scenarios.
+- [x] Add configurable adverse slippage to paper entries/exits and backtests.
+- [ ] Add execution stress scenarios across multiple spread/slippage regimes.
 - [ ] Add tests for intrabar ambiguity, gap-through stops and no-lookahead invariants.
 - [ ] Calibrate probabilities only on adequate out-of-sample samples; no calibration is currently claimed.
 
