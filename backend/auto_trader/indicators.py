@@ -26,7 +26,7 @@ def trend_direction(values:pd.Series)->str:
 def candle_quality(candles:list[Candle])->float:
     if len(candles)<3:return 0.0
     c=candles[-1]; span=max(c.high-c.low,1e-12); body=abs(c.close-c.open)/span; loc=(c.close-c.low)/span
-    return float(max(0,min(1,.5*body+.5*(loc if c.close>=c.open else 1-loc)))
+    return float(max(0,min(1,.5*body+.5*(loc if c.close>=c.open else 1-loc))))
 def atr_pct(candles:list[Candle],period:int=14)->float:
     if len(candles)<period+1:return 0.0
     trs=[max(cur.high-cur.low,abs(cur.high-prev.close),abs(cur.low-prev.close)) for prev,cur in zip(candles[-period-1:-1],candles[-period:])]
