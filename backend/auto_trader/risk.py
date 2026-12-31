@@ -23,4 +23,8 @@ class RiskManager:
         if self.cooldown_until is not None:
             self.cooldown_until=None;self.ledger.set_state("risk_cooldown_until","")
         return True,"Риск-лимиты соблюдены"
-    def stake(self)->float:return max(0.0,self.ledger.balance()*self.settings.stake_fraction)
+    def stake(self)->float:
+        balance=self.ledger.balance()
+        total_capital_limit=balance*self.settings.max_total_exposure_fraction
+        available=total_capital_limit-self.ledger.reserved_capital()
+        return max(0.0,min(balance*self.settings.stake_fraction,available))
