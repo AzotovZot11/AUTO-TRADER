@@ -15,6 +15,9 @@ class TradingEngine:
         self.running=False;self.kill_switch_active=self.ledger.get_state('kill_switch_active','false')=='true';self.last_signals=[];self.message="Ожидание запуска";self.started_at=None;self.session_deadline=None;self._task=None;self._lock=asyncio.Lock();self.last_prices={};self.last_source=self.provider.name
     async def scan_once(self):
         async with self._lock:
+            if self.kill_switch_active:
+                self.message='АВАРИЙНЫЙ СТОП АКТИВЕН: сканирование и новые входы заблокированы.'
+                return []
             signals=[];snapshots={}
             for symbol in self.settings.watchlist:
                 try:
