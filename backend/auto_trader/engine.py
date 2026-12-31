@@ -11,7 +11,7 @@ from .performance import calibration_for_score
 class TradingEngine:
     def __init__(self,settings=None,provider:MarketDataProvider|None=None,ledger:Ledger|None=None,execution:ExecutionAdapter|None=None):
         self.settings=settings or Settings();self.provider=provider or DemoMarketDataProvider();self.ledger=ledger or Ledger(initial_balance=self.settings.initial_balance)
-        self.analyzer=SixLevelAnalyzer(self.settings);self.risk=RiskManager(self.settings,self.ledger);self.execution=execution or PaperExecutionAdapter(self.ledger,self.settings.estimated_fee_bps)
+        self.analyzer=SixLevelAnalyzer(self.settings);self.risk=RiskManager(self.settings,self.ledger);self.execution=execution or PaperExecutionAdapter(self.ledger,self.settings.estimated_fee_bps,self.settings.estimated_slippage_bps)
         self.running=False;self.kill_switch_active=self.ledger.get_state('kill_switch_active','false')=='true';self.last_signals=[];self.message="Ожидание запуска";self.started_at=None;self.session_deadline=None;self._task=None;self._lock=asyncio.Lock();self.last_prices={};self.last_source=self.provider.name
     async def scan_once(self):
         async with self._lock:
