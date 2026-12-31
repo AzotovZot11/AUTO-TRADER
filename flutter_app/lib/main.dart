@@ -108,10 +108,12 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Future<void> _loadConnection() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     _urlController.text = prefs.getString('api_url') ?? _urlController.text;
     _keyController.text = await _storage.read(key: 'api_key') ?? '';
     _api = ApiClient(baseUrl: _urlController.text, apiKey: _keyController.text);
     await _refresh();
+    if (!mounted) return;
     _timer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (_connected && !_loading) _refresh(silent: true);
     });
@@ -155,7 +157,7 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Future<void> _action(Future<Map<String, dynamic>> Function() action) async {
-    if (_api == null || _loading) return;
+    if (!mounted || _api == null || _loading) return;
     setState(() => _loading = true);
     try {
       final result = await action();
@@ -494,6 +496,7 @@ class _DashboardPageState extends State<DashboardPage> {
         ],
       ),
     );
+    if (!mounted) return;
     if (accepted == true) await _action(() => _api!.kill());
   }
 }
