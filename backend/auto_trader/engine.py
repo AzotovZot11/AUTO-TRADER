@@ -24,10 +24,15 @@ class TradingEngine:
                     snap=await self.provider.get_snapshot(symbol);snapshots[symbol]=snap;sig=self.analyzer.analyze(snap);signals.append(sig);self.ledger.record_signal(sig,snap.source)
                 except Exception as exc:self.message=f"Ошибка данных {symbol}: {type(exc).__name__}: {exc}"
             self.last_signals=signals;self.last_prices={k:{"bid":v.bid,"ask":v.ask,"observed_at":v.observed_at.timestamp()} for k,v in snapshots.items()};self.last_source=self.provider.name
-            had_open_positions=bool(self.ledger.positions());await self._manage_positions(snapshots)
+            await self._manage_positions(snapshots)
             candidates=sorted((s for s in signals if s.eligible),key=lambda s:s.score,reverse=True)
-            if candidates and not had_open_positions:await self._consider_entry(candidates[0],snapshots[candidates[0].symbol])
-            elif not self.ledger.positions():self.message="Сделок нет: ни один инструмент не прошёл все шесть уровней проверки."
+            open_symbols={p.symbol for p in self.ledger.positions()}
+            for candidate in candidates:
+                if len(self.ledger.positions())>=self.settings.max_open_positions:break
+                if candidate.symbol in open_symbols:continue
+                await self._consider_entry(candidate,snapshots[candidate.symbol])
+                if any(p.symbol==candidate.symbol for p in self.ledger.positions()):open_symbols.add(candidate.symbol)
+            if not self.ledger.positions() and not candidates:self.message="Сделок нет: ни один инструмент не прошёл все шесть уровней проверки."
             return signals
     def unrealized_pnl(self):
         total=0.0
