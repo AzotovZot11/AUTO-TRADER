@@ -29,6 +29,15 @@ class TradingEngine:
             if candidates and not had_open_positions:await self._consider_entry(candidates[0],snapshots[candidates[0].symbol])
             elif not self.ledger.positions():self.message="Сделок нет: ни один инструмент не прошёл все шесть уровней проверки."
             return signals
+    def unrealized_pnl(self):
+        total=0.0
+        for position in self.ledger.positions():
+            quote=self.last_prices.get(position.symbol)
+            if not quote:continue
+            mark=quote['bid'] if position.direction=='up' else quote['ask']
+            ret=(mark/position.entry_price-1)*(1 if position.direction=='up' else -1)
+            total+=position.stake*ret-position.stake*(2*self.settings.estimated_fee_bps/10000)
+        return total
     async def _consider_entry(self,sig,snap):
         if len(self.ledger.positions())>=self.settings.max_open_positions:return
         calibration=calibration_for_score(self.ledger,sig.score,self.settings.min_calibration_samples,self.settings.min_calibrated_win_rate_pct)
@@ -36,7 +45,7 @@ class TradingEngine:
             self.message=f"Сделок нет: score диапазон {calibration['score_band']} не подтверждён достаточной выборкой и доверительным интервалом.";return
         if snap.source.startswith("SYNTHETIC") and not self.settings.allow_synthetic_paper_trades:
             self.message=f"Сделок нет: {sig.symbol} ({sig.score:.1f}/100) не открыт — источник синтетический.";return
-        ok,why=self.risk.approve()
+        ok,why=self.risk.approve(self.unrealized_pnl())
         if not ok:self.message=f"Сделок нет: вход заблокирован — {why}.";return
         stake=self.risk.stake()
         if stake<=0:self.message="Сделок нет: размер виртуальной позиции равен нулю.";return
@@ -96,11 +105,11 @@ class TradingEngine:
         self.ledger.audit("KILL_SWITCH_RESET","manual reset")
         return self.dashboard()
     def dashboard(self):
-        balance=self.ledger.balance();positions=self.ledger.positions();floating=0.0;enriched=[]
+        balance=self.ledger.balance();positions=self.ledger.positions();floating=self.unrealized_pnl();enriched=[]
         for p in positions:
             quote=self.last_prices.get(p.symbol,{"bid":p.entry_price,"ask":p.entry_price});mark=quote["bid"] if p.direction=="up" else quote["ask"]
             upnl=p.stake*((mark/p.entry_price)-1)*(1 if p.direction=="up" else -1)-p.stake*(2*self.settings.estimated_fee_bps/10000);floating+=upnl;enriched.append(p.model_copy(update={"unrealized_pnl":upnl}))
         signal_rows=[]
         for signal in self.last_signals:
             row=signal.model_dump(mode='json');row["historical_calibration"]=calibration_for_score(self.ledger,signal.score,self.settings.min_calibration_samples,self.settings.min_calibrated_win_rate_pct);signal_rows.append(row)
-        return {"running":self.running,"mode":"PAPER — реальные сделки отключены","balance":balance,"equity":balance+floating,"unrealized_pnl":floating,"realized_pnl":self.ledger.realized_pnl(),"daily_pnl":self.ledger.daily_pnl(),"signals":signal_rows,"positions":[p.model_dump(mode='json') for p in enriched],"message":self.message,"data_source":self.provider.name,"risk":{"daily_loss_limit_pct":self.settings.max_daily_loss_fraction*100,"consecutive_losses":self.ledger.consecutive_losses(),"max_open_positions":self.settings.max_open_positions},"session":{"started_at":self.started_at.isoformat() if self.started_at else None,"deadline":self.session_deadline},"synthetic_trading_enabled":self.settings.allow_synthetic_paper_trades,"kill_switch_active":self.kill_switch_active,"calibration":{"required_for_entries":self.settings.require_calibrated_edge,"minimum_samples":self.settings.min_calibration_samples,"minimum_wilson_lower_bound_pct":self.settings.min_calibrated_win_rate_pct}}
+        return {"running":self.running,"mode":"PAPER — реальные сделки отключены","balance":balance,"equity":balance+floating,"unrealized_pnl":floating,"realized_pnl":self.ledger.realized_pnl(),"daily_pnl":self.ledger.daily_pnl()+floating,"signals":signal_rows,"positions":[p.model_dump(mode='json') for p in enriched],"message":self.message,"data_source":self.provider.name,"risk":{"daily_loss_limit_pct":self.settings.max_daily_loss_fraction*100,"consecutive_losses":self.ledger.consecutive_losses(),"max_open_positions":self.settings.max_open_positions},"session":{"started_at":self.started_at.isoformat() if self.started_at else None,"deadline":self.session_deadline},"synthetic_trading_enabled":self.settings.allow_synthetic_paper_trades,"kill_switch_active":self.kill_switch_active,"calibration":{"required_for_entries":self.settings.require_calibrated_edge,"minimum_samples":self.settings.min_calibration_samples,"minimum_wilson_lower_bound_pct":self.settings.min_calibrated_win_rate_pct}}
