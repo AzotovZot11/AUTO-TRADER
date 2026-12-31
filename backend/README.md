@@ -28,6 +28,8 @@ cd backend
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+# Edit .env if you want to change the data source or risk settings.
 python -m uvicorn auto_trader.api:app --host 127.0.0.1 --port 8765
 ```
 API docs: `http://127.0.0.1:8765/docs`.
