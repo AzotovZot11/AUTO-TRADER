@@ -17,7 +17,11 @@ class Ledger:
             CREATE TABLE IF NOT EXISTS signals(id INTEGER PRIMARY KEY AUTOINCREMENT,symbol TEXT NOT NULL,direction TEXT NOT NULL,score REAL NOT NULL,eligible INTEGER NOT NULL,created TEXT NOT NULL,details TEXT NOT NULL,source TEXT NOT NULL DEFAULT '');
             CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,event TEXT NOT NULL,details TEXT NOT NULL,created TEXT NOT NULL);\n            CREATE TABLE IF NOT EXISTS system_state(key TEXT PRIMARY KEY,value TEXT NOT NULL,updated TEXT NOT NULL);
             ''')
-            self.db.execute("INSERT OR IGNORE INTO account(id,initial_balance,created) VALUES(1,?,?)",(initial_balance,datetime.now(timezone.utc).isoformat()));self.db.commit()
+            self.db.execute("INSERT OR IGNORE INTO account(id,initial_balance,created) VALUES(1,?,?)",(initial_balance,datetime.now(timezone.utc).isoformat()))
+            existing={row['name'] for row in self.db.execute('PRAGMA table_info(trades)').fetchall()}
+            for column,definition in [('pnl','REAL NOT NULL DEFAULT 0'),('mode',\"TEXT NOT NULL DEFAULT 'paper'\"),('score','REAL NOT NULL DEFAULT 0'),('reason',\"TEXT NOT NULL DEFAULT ''\"),('exit','REAL'),('closed','TEXT')]:
+                if column not in existing:self.db.execute(f'ALTER TABLE trades ADD COLUMN {column} {definition}')
+            self.db.commit()
     def _now(self):return datetime.now(timezone.utc).isoformat()
     def _one(self,sql,args=()):return self.db.execute(sql,args).fetchone()
     def balance(self):
