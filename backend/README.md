@@ -49,6 +49,8 @@ python -m compileall -q auto_trader tests
 - `POST /api/kill` persists a kill-switch state, stops the scan loop and closes paper positions only when a sufficiently fresh cached quote is available.
 - If a position has no fresh quote, it remains open and is explicitly reported; the kill switch still blocks all new scans and entries.
 - `POST /api/kill/reset` manually clears the persistent stop state. It does not restart monitoring.
+- The kill switch also blocks manual `POST /api/scan` requests. Its state survives a backend restart.
+- Risk cooldown timestamps are persisted in SQLite so a restart cannot silently bypass a loss-streak pause.
 - `POST /api/stop` only stops monitoring; use the emergency endpoint when you intend to activate the fail-closed guard.
 
 ## Important
