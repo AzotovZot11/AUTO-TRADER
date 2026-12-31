@@ -14,7 +14,7 @@ Items are marked complete only after implementation and checks.
 - [x] Add trend-pullback, breakout/retest, range-rejection, momentum-continuation and reversal-confirmation setup detectors.
 - [x] Add directional ensemble scoring and signal metadata.
 - [x] Add positive synthetic fixtures for all 28 registered candle detectors.
-- [ ] Expand synthetic fixture coverage for every independent setup strategy.
+- [x] Add deterministic synthetic fixtures for all five independent setup families.
 - [ ] Add robust OHLCV gap/duplicate/freshness policies per provider.
 
 ## Phase 3 — Research-quality backtesting
@@ -38,7 +38,8 @@ Items are marked complete only after implementation and checks.
 
 ## Phase 5 — API and mobile dashboard
 - [x] Local API, status, start/stop, scan, ledger, performance, CSV export and backtest endpoints.
-- [ ] Migrate and verify Flutter UI, six filters, financial panel and 1/5-hour session controls.
+- [x] Add Flutter dashboard with six filters, financial panel, 1/5-hour session controls, secure API-key storage and emergency stop.
+- [x] Add Flutter API-client tests and pass static analysis.
 - [ ] Verify phone-to-computer connection and authentication.
 - [ ] Build and verify APK when Flutter SDK is available.
 
