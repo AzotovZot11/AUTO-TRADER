@@ -17,7 +17,8 @@ Platform-independent analysis and paper-trading core. Live execution is disabled
 ## Research and risk
 - SQLite ledger and audit events.
 - Paper-only execution adapter; live adapter fails closed.
-- Position sizing, daily loss limit, open-position cap, loss-streak cooldown, stop-loss, take-profit and expiry.
+- Position sizing, daily loss limit including floating PnL, open-position cap, persistent loss-streak cooldown, stop-loss, take-profit and expiry.
+- Capital reserved by open positions is excluded from withdrawable cash.
 - Backtest uses next-bar entry and includes spread/fees; walk-forward splits are chronological 60/20/20.
 - Synthetic data is explicitly labelled and excluded from default paper entry.
 
