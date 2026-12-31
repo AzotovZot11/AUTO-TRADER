@@ -53,4 +53,15 @@ void main() {
     api.dispose();
   });
 
+  test('performance request reads closed-trade statistics', () async {
+    final client = MockClient((request) async {
+      expect(request.url.path, '/api/performance');
+      return http.Response(jsonEncode({'closed_trades': 42, 'patterns': []}), 200);
+    });
+    final api = ApiClient(baseUrl: 'http://127.0.0.1:8765', apiKey: '', client: client);
+    final result = await api.getPerformance();
+    expect(result['closed_trades'], 42);
+    api.dispose();
+  });
+
 }
