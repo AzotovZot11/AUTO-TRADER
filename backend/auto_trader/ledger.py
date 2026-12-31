@@ -28,6 +28,10 @@ class Ledger:
         with self.lock:return float(self._one("SELECT COALESCE(SUM(pnl),0) v FROM trades WHERE status='closed'")['v'])
     def daily_pnl(self):
         with self.lock:return float(self._one("SELECT COALESCE(SUM(pnl),0) v FROM trades WHERE status='closed' AND substr(closed,1,10)=?",(datetime.now(timezone.utc).date().isoformat(),))['v'])
+    def daily_cash_flow(self):
+        with self.lock:return float(self._one("SELECT COALESCE(SUM(CASE WHEN kind='deposit' THEN amount ELSE -amount END),0) v FROM cash_events WHERE substr(created,1,10)=?",(datetime.now(timezone.utc).date().isoformat(),))['v'])
+    def reserved_capital(self):
+        with self.lock:return float(self._one("SELECT COALESCE(SUM(stake),0) v FROM trades WHERE status='open'")['v'])
     def consecutive_losses(self):
         with self.lock:
             rows=self.db.execute("SELECT pnl FROM trades WHERE status='closed' ORDER BY closed DESC,id DESC LIMIT 100").fetchall();count=0
@@ -58,7 +62,7 @@ class Ledger:
         with self.lock:
             self.db.execute("BEGIN IMMEDIATE")
             try:
-                if kind=='withdrawal' and amount>self.balance():raise ValueError('Недостаточно средств')
+                if kind=='withdrawal' and amount>max(0.0,self.balance()-self.reserved_capital()):raise ValueError('Недостаточно свободных средств: часть капитала зарезервирована открытыми позициями')
                 self.db.execute("INSERT INTO cash_events(kind,amount,note,created) VALUES(?,?,?,?)",(kind,amount,note,self._now()));self.db.commit();self.audit("CASH_"+kind.upper(),f"amount={amount}; note={note}")
             except Exception:self.db.rollback();raise
     def cash_events(self):
