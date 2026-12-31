@@ -9,6 +9,9 @@ Platform-independent market-analysis and paper-trading research system.
 - Python backend core from the 0.2 archive has been migrated.
 - 28 deterministic candlestick detectors and five independent setup families are added.
 - Signal records now include pattern matches, setup matches and directional ensemble evidence.
+- Persistent SQLite emergency stop blocks monitoring and manual scans; paper positions close only against fresh cached quotes.
+- Loss-streak cooldown timestamps survive backend restarts.
+- GitHub Actions runs the backend test suite and compile checks on pushes and pull requests.
 - The six original filters, SQLite paper ledger, local API, CSV/Stooq research adapters and next-bar backtester are retained.
 - Flutter dashboard migration and APK verification remain outstanding.
 
