@@ -35,6 +35,8 @@ class TradingEngine:
             quote=self.last_prices.get(position.symbol)
             if not quote:continue
             mark=quote['bid'] if position.direction=='up' else quote['ask']
+            slip=self.settings.estimated_slippage_bps/10000
+            mark=mark*(1-slip if position.direction=='up' else 1+slip)
             ret=(mark/position.entry_price-1)*(1 if position.direction=='up' else -1)
             total+=position.stake*ret-position.stake*(2*self.settings.estimated_fee_bps/10000)
         return total
