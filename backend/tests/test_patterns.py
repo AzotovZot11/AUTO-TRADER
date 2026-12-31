@@ -29,3 +29,10 @@ def test_strength_is_not_probability():
     m=next(x for x in found if x.name=='bullish_engulfing')
     assert 0<m.strength<=100 and 'reversal' in m.context_tags
     assert 'probability' not in m.description.lower()
+
+
+def test_setup_ensemble_is_not_a_probability():
+    from auto_trader.setups import SetupMatch, ensemble_score
+    report=ensemble_score([SetupMatch('momentum_continuation','bullish',72,('momentum',),'fixture')])
+    assert report['direction']=='bullish' and report['bullish_score']==72
+    assert 'not win probability' in report['label']
