@@ -125,7 +125,7 @@ PATTERN_DETECTORS = {
 }
 
 def detect_patterns(candles: list[Candle]) -> list[PatternMatch]:
-    """Return deterministic matches; strength is a morphology tier, not probability."""
+    """Return deterministic matches; strength is a coarse heuristic tier, not probability or measured morphology."""
     found=[]
     for name,(direction,required,detector,tags,description) in PATTERN_DETECTORS.items():
         if len(candles)>=required and detector(candles):
