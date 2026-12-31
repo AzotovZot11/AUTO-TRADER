@@ -2,6 +2,7 @@ from .indicators import series, trend_direction, rsi, volatility_pct, candle_qua
 from .models import MarketSnapshot, Signal, GateResult
 from .config import Settings
 from .patterns import detect_patterns
+from .setups import evaluate_setups, ensemble_score
 
 class SixLevelAnalyzer:
     """Strict six-gate ranking engine. Score is NOT a win probability."""
@@ -10,11 +11,13 @@ class SixLevelAnalyzer:
     def analyze(self, snap: MarketSnapshot) -> Signal:
         c=snap.candles; closes=series(c); gates=[]; reasons=[]
         pattern_matches=[m.__dict__ for m in detect_patterns(c)]
+        strategy_matches=[m.__dict__ for m in evaluate_setups(c)]
+        ensemble=ensemble_score(evaluate_setups(c))
         def gate(name, passed, score, detail): gates.append(GateResult(name=name,passed=bool(passed),score=float(max(0,min(100,score))),detail=detail))
         if len(c)<40:
             gate("1. Качество данных",False,0,"Нужно минимум 40 свечей")
             for n in ["2. Условия рынка","3. Тренд","4. Импульс","5. Свечная структура","6. Согласованность"]: gate(n,False,0,"Проверка невозможна без истории")
-            return Signal(symbol=snap.symbol,direction="none",score=0,confidence_label="Нет оценки",eligible=False,reasons=["Недостаточно истории"],gates=gates,pattern_matches=pattern_matches)
+            return Signal(symbol=snap.symbol,direction="none",score=0,confidence_label="Нет оценки",eligible=False,reasons=["Недостаточно истории"],gates=gates,pattern_matches=pattern_matches,strategy_matches=strategy_matches,ensemble=ensemble)
         timestamps=[x.timestamp for x in c]
         age=(snap.observed_at-c[-1].timestamp).total_seconds()
         ordered=all(a<b for a,b in zip(timestamps,timestamps[1:]))
@@ -44,4 +47,4 @@ class SixLevelAnalyzer:
         for g in gates:
             if not g.passed: reasons.append(g.detail)
         if not reasons: reasons=["Все 6 фильтров пройдены; это кандидат для paper-теста, не прогноз вероятности"]
-        return Signal(symbol=snap.symbol,direction=direction,score=score,confidence_label="Рейтинг фильтров (не вероятность выигрыша)",eligible=eligible,reasons=reasons,gates=gates,entry_reference=mid,pattern_matches=pattern_matches)
+        return Signal(symbol=snap.symbol,direction=direction,score=score,confidence_label="Рейтинг фильтров (не вероятность выигрыша)",eligible=eligible,reasons=reasons,gates=gates,entry_reference=mid,pattern_matches=pattern_matches,strategy_matches=strategy_matches,ensemble=ensemble)
