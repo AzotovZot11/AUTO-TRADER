@@ -35,7 +35,13 @@ def _pin_bull(cs):
     c=cs[-1]; s,b,u,l=_parts(c); return l>=2.5*max(b,s*.03) and l/s>=.55 and c.close>=c.low+s*.55
 def _pin_bear(cs):
     c=cs[-1]; s,b,u,l=_parts(c); return u>=2.5*max(b,s*.03) and u/s>=.55 and c.close<=c.low+s*.45
-def _prior_down(cs): return len(cs)>=5 and cs[-5].close>cs[-2].close\ndef _prior_up(cs): return len(cs)>=5 and cs[-5].close<cs[-2].close\ndef _hammer_down(cs): return _prior_down(cs) and _hammer(cs)\ndef _inverted_down(cs): return _prior_down(cs) and _inverted(cs)\ndef _hammer_up(cs): return _prior_up(cs) and _hammer(cs)\ndef _inverted_up(cs): return _prior_up(cs) and _inverted(cs)\ndef _maru_bull(cs):
+def _prior_down(cs): return len(cs)>=5 and cs[-5].close>cs[-2].close\ndef _prior_up(cs): return len(cs)>=5 and cs[-5].close<cs[-2].close\ndef _hammer_down(cs): return _prior_down(cs) and _hammer(cs)\ndef _inverted_down(cs): return _prior_down(cs) and _inverted(cs)\ndef _hammer_up(cs): return _prior_up(cs) and _hammer(cs)\ndef _inverted_up(cs): return _prior_up(cs) and _inverted(cs)\ndef _prior_down(cs): return len(cs)>=5 and cs[-5].close>cs[-2].close
+def _prior_up(cs): return len(cs)>=5 and cs[-5].close<cs[-2].close
+def _hammer_down(cs): return _prior_down(cs) and _hammer(cs)
+def _inverted_down(cs): return _prior_down(cs) and _inverted(cs)
+def _hammer_up(cs): return _prior_up(cs) and _hammer(cs)
+def _inverted_up(cs): return _prior_up(cs) and _inverted(cs)
+def _maru_bull(cs):
     c=cs[-1]; s,b,u,l=_parts(c); return _bull(c) and b/s>=.88 and u/s<=.07 and l/s<=.07
 def _maru_bear(cs):
     c=cs[-1]; s,b,u,l=_parts(c); return _bear(c) and b/s>=.88 and u/s<=.07 and l/s<=.07
