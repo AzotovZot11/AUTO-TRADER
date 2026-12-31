@@ -16,6 +16,7 @@ Items are marked complete only after implementation and checks.
 - [x] Add positive synthetic fixtures for all 28 registered candle detectors.
 - [x] Add deterministic synthetic fixtures for all five independent setup families.
 - [ ] Add robust OHLCV gap/duplicate/freshness policies per provider.
+- [x] Persist pattern/setup metadata with paper entries and report observed per-pattern/per-setup results with Wilson intervals.
 
 ## Phase 3 — Research-quality backtesting
 - [x] Chronological train/validation/test split and walk-forward reporting.
@@ -34,11 +35,13 @@ Items are marked complete only after implementation and checks.
 - [x] Block manual scans and session restarts while the persistent kill switch is active.
 - [x] Require a fresh cached quote before emergency paper exits; report positions that cannot be safely marked.
 - [x] Add tests for kill-switch persistence, restart lockout, manual scan lockout, fresh/stale quote exits, reserved capital and floating-loss limits.
+- [x] Add backward-compatible SQLite migration for legacy trade tables.
 - [ ] Add stronger order idempotency and database recovery tests.
 
 ## Phase 5 — API and mobile dashboard
 - [x] Local API, status, start/stop, scan, ledger, performance, CSV export and backtest endpoints.
 - [x] Add Flutter dashboard with six filters, financial panel, 1/5-hour session controls, secure API-key storage and emergency stop.
+- [x] Add observed paper performance by pattern and setup to the dashboard.
 - [x] Add Flutter API-client tests and pass static analysis.
 - [ ] Verify phone-to-computer connection and authentication.
 - [ ] Build and verify APK when Flutter SDK is available.
