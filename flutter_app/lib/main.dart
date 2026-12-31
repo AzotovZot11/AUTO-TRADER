@@ -51,6 +51,7 @@ class ApiClient {
       };
 
   Future<Map<String, dynamic>> getStatus() => _get('/api/status');
+  Future<Map<String, dynamic>> getPerformance() => _get('/api/performance');
   Future<Map<String, dynamic>> start(double hours) => _post('/api/start', {'session_hours': hours});
   Future<Map<String, dynamic>> stop() => _post('/api/stop', {});
   Future<Map<String, dynamic>> kill() => _post('/api/kill', {});
@@ -97,6 +98,7 @@ class _DashboardPageState extends State<DashboardPage> {
   final _keyController = TextEditingController();
   ApiClient? _api;
   Map<String, dynamic> _status = {};
+  Map<String, dynamic> _performance = {};
   bool _loading = false;
   bool _connected = false;
   String? _error;
@@ -142,9 +144,11 @@ class _DashboardPageState extends State<DashboardPage> {
     if (mounted) setState(() => _loading = true);
     try {
       final result = await _api!.getStatus();
+      final performance = await _api!.getPerformance();
       if (!mounted) return;
       setState(() {
         _status = result;
+        _performance = performance;
         _connected = true;
         _error = null;
         _loading = false;
@@ -164,9 +168,11 @@ class _DashboardPageState extends State<DashboardPage> {
     setState(() => _loading = true);
     try {
       final result = await action();
+      final performance = await _api!.getPerformance();
       if (!mounted) return;
       setState(() {
         _status = result;
+        _performance = performance;
         _connected = true;
         _error = null;
         _loading = false;
@@ -252,6 +258,10 @@ class _DashboardPageState extends State<DashboardPage> {
             _financeGrid(),
             const SizedBox(height: 8),
             _cashControls(),
+            const SizedBox(height: 14),
+            _sectionTitle('СТАТИСТИКА PAPER', '${_performance['closed_trades'] ?? 0} закрытых'),
+            const SizedBox(height: 10),
+            _performanceCard(),
             const SizedBox(height: 14),
             _sectionTitle('ФИЛЬТРАЦИЯ СИГНАЛА', '6 уровней проверки'),
             const SizedBox(height: 10),
@@ -377,6 +387,50 @@ class _DashboardPageState extends State<DashboardPage> {
         ]),
       )).toList(),
     );
+  }
+
+  Widget _performanceCard() {
+    final closed = (_performance['closed_trades'] as num?)?.toInt() ?? 0;
+    final patterns = (_performance['patterns'] as List?) ?? const [];
+    final setups = (_performance['setups'] as List?) ?? const [];
+    if (_performance.isEmpty || closed == 0) return _emptyCard('Пока нет закрытых paper-сделок для статистики. Паттерны не получают оценку качества без фактических результатов.');
+    final rate = (_performance['win_rate_pct'] as num?)?.toDouble();
+    final expectancy = _performance['expectancy_per_trade'];
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(16)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: _statValue('WIN RATE', rate == null ? '—' : '${rate.toStringAsFixed(1)}%', _accent)),
+          Expanded(child: _statValue('СРЕДНИЙ PnL', _money(expectancy, signed: true), _pnlColor(expectancy))),
+          Expanded(child: _statValue('СДЕЛОК', '$closed', Colors.white)),
+        ]),
+        const SizedBox(height: 10),
+        if (patterns.isNotEmpty) ...[
+          const Text('ПАТТЕРНЫ ПО ФАКТИЧЕСКИМ РЕЗУЛЬТАТАМ', style: TextStyle(color: _muted, fontSize: 9, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 5),
+          ...patterns.take(3).map((raw) => _performanceLine(raw as Map)),
+        ],
+        if (setups.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          const Text('ТОРГОВЫЕ СЦЕНАРИИ', style: TextStyle(color: _muted, fontSize: 9, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 5),
+          ...setups.take(3).map((raw) => _performanceLine(raw as Map)),
+        ],
+        const SizedBox(height: 8),
+        const Text('Это наблюдаемая статистика paper-сделок, не прогноз. При выборке менее 30 сделок выводы ненадёжны.', style: TextStyle(color: _muted, fontSize: 10, height: 1.35)),
+      ]),
+    );
+  }
+
+  Widget _statValue(String label, String value, Color color) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label, style: const TextStyle(color: _muted, fontSize: 9, fontWeight: FontWeight.w800)), const SizedBox(height: 4), Text(value, style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.w900))]);
+
+  Widget _performanceLine(Map raw) {
+    final name = raw['name']?.toString() ?? '—';
+    final trades = (raw['trades'] as num?)?.toInt() ?? 0;
+    final rate = (raw['observed_win_rate_pct'] as num?)?.toDouble();
+    final reliable = raw['reliable_sample'] == true;
+    return Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Row(children: [Expanded(child: Text(name, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700))), Text(rate == null ? '—' : '${rate.toStringAsFixed(1)}%', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)), const SizedBox(width: 8), Text('$trades ${reliable ? 'сделок' : '• малая выборка'}', style: const TextStyle(color: _muted, fontSize: 9))]));
   }
 
   Widget _cashControls() => Row(children: [
