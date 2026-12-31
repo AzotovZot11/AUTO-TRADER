@@ -134,7 +134,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Future<void> _refresh({bool silent = false}) async {
     if (_api == null || _loading) return;
-    if (!silent && mounted) setState(() => _loading = true);
+    if (mounted) setState(() => _loading = true);
     try {
       final result = await _api!.getStatus();
       if (!mounted) return;
