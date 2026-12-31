@@ -224,3 +224,10 @@ def test_engine_rejects_zero_session_duration(tmp_path):
     engine=TradingEngine(Settings(),DemoMarketDataProvider(),Ledger(str(tmp_path/'zero-session.db'),1000))
     with pytest.raises(ValueError,match='Длительность сессии'):
         asyncio.run(engine.start(0))
+
+def test_stale_position_quote_uses_conservative_stop_loss_mark(tmp_path):
+    ledger=Ledger(str(tmp_path/'stale-mark.db'),1000)
+    ledger.open_trade('EURUSD','up',100,1.1)
+    engine=TradingEngine(Settings(paper_stop_loss_pct=.25,estimated_fee_bps=1),DemoMarketDataProvider(),ledger)
+    engine.last_prices['EURUSD']={'bid':1.099,'ask':1.1,'observed_at':0}
+    assert engine.unrealized_pnl()==pytest.approx(-.27)
