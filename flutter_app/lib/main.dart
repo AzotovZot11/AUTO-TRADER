@@ -396,6 +396,7 @@ class _DashboardPageState extends State<DashboardPage> {
     if (_performance.isEmpty || closed == 0) return _emptyCard('Пока нет закрытых paper-сделок для статистики. Паттерны не получают оценку качества без фактических результатов.');
     final rate = (_performance['win_rate_pct'] as num?)?.toDouble();
     final expectancy = _performance['expectancy_per_trade'];
+    final overallInterval = (_performance['wilson_95_pct'] as List?) ?? const [];
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(16)),
@@ -405,6 +406,7 @@ class _DashboardPageState extends State<DashboardPage> {
           Expanded(child: _statValue('СРЕДНИЙ PnL', _money(expectancy, signed: true), _pnlColor(expectancy))),
           Expanded(child: _statValue('СДЕЛОК', '$closed', Colors.white)),
         ]),
+        if (overallInterval.length == 2) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Общий 95% Wilson CI: ${(overallInterval[0] as num).toStringAsFixed(1)}–${(overallInterval[1] as num).toStringAsFixed(1)}%', style: const TextStyle(color: _muted, fontSize: 10))),
         const SizedBox(height: 10),
         if (patterns.isNotEmpty) ...[
           const Text('ПАТТЕРНЫ ПО ФАКТИЧЕСКИМ РЕЗУЛЬТАТАМ', style: TextStyle(color: _muted, fontSize: 9, fontWeight: FontWeight.w800)),
@@ -430,7 +432,11 @@ class _DashboardPageState extends State<DashboardPage> {
     final trades = (raw['trades'] as num?)?.toInt() ?? 0;
     final rate = (raw['observed_win_rate_pct'] as num?)?.toDouble();
     final reliable = raw['reliable_sample'] == true;
-    return Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Row(children: [Expanded(child: Text(name, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700))), Text(rate == null ? '—' : '${rate.toStringAsFixed(1)}%', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)), const SizedBox(width: 8), Text('$trades ${reliable ? 'сделок' : '• малая выборка'}', style: const TextStyle(color: _muted, fontSize: 9))]));
+    final interval = (raw['wilson_95_pct'] as List?) ?? const [];
+    return Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Column(children: [
+      Row(children: [Expanded(child: Text(name, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700))), Text(rate == null ? '—' : '${rate.toStringAsFixed(1)}%', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)), const SizedBox(width: 8), Text('$trades ${reliable ? 'сделок' : '• малая выборка'}', style: const TextStyle(color: _muted, fontSize: 9))]),
+      if (interval.length == 2) Align(alignment: Alignment.centerRight, child: Text('95% CI ${(interval[0] as num).toStringAsFixed(1)}–${(interval[1] as num).toStringAsFixed(1)}%', style: const TextStyle(color: _muted, fontSize: 9))),
+    ]));
   }
 
   Widget _cashControls() => Row(children: [
