@@ -153,3 +153,18 @@ def test_kill_switch_keeps_position_if_quote_is_stale(tmp_path):
     assert result['kill_switch_active'] is True
     assert [p.symbol for p in ledger.positions()]==['EURUSD']
     assert 'Нет свежей котировки' in result['message']
+
+def test_withdrawal_cannot_use_capital_reserved_by_open_position(tmp_path):
+    ledger=Ledger(str(tmp_path/'reserved.db'),1000)
+    ledger.open_trade('EURUSD','up',200,1.1)
+    with pytest.raises(ValueError,match='зарезервирована'):
+        ledger.cash_event('withdrawal',850,'must preserve open stake')
+    assert ledger.balance()==1000 and ledger.reserved_capital()==200
+
+def test_daily_risk_limit_includes_unrealized_loss(tmp_path):
+    ledger=Ledger(str(tmp_path/'floating-risk.db'),1000)
+    ledger.open_trade('EURUSD','up',100,1.1)
+    engine=TradingEngine(Settings(max_daily_loss_fraction=.005),DemoMarketDataProvider(),ledger)
+    engine.last_prices['EURUSD']={'bid':1.0,'ask':1.001,'observed_at':datetime.now(timezone.utc).timestamp()}
+    allowed,reason=engine.risk.approve(engine.unrealized_pnl())
+    assert not allowed and 'плавающего PnL' in reason
