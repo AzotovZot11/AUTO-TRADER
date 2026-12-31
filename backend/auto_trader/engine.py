@@ -23,7 +23,7 @@ class TradingEngine:
                 try:
                     snap=await self.provider.get_snapshot(symbol);snapshots[symbol]=snap;sig=self.analyzer.analyze(snap);signals.append(sig);self.ledger.record_signal(sig,snap.source)
                 except Exception as exc:self.message=f"Ошибка данных {symbol}: {type(exc).__name__}: {exc}"
-            self.last_signals=signals;self.last_prices={k:{"bid":v.bid,"ask":v.ask} for k,v in snapshots.items()};self.last_source=self.provider.name
+            self.last_signals=signals;self.last_prices={k:{"bid":v.bid,"ask":v.ask,"observed_at":v.observed_at.timestamp()} for k,v in snapshots.items()};self.last_source=self.provider.name
             had_open_positions=bool(self.ledger.positions());await self._manage_positions(snapshots)
             candidates=sorted((s for s in signals if s.eligible),key=lambda s:s.score,reverse=True)
             if candidates and not had_open_positions:await self._consider_entry(candidates[0],snapshots[candidates[0].symbol])
@@ -80,7 +80,7 @@ class TradingEngine:
         remaining=[]
         for position in self.ledger.positions():
             quote=self.last_prices.get(position.symbol)
-            if not quote:
+            if not quote or datetime.now(timezone.utc).timestamp()-quote.get("observed_at",0)>self.settings.max_data_age_seconds:
                 remaining.append(position.symbol)
                 continue
             exit_price=quote["bid"] if position.direction=="up" else quote["ask"]
