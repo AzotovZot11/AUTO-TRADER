@@ -56,6 +56,7 @@ class ApiClient {
   Future<Map<String, dynamic>> kill() => _post('/api/kill', {});
   Future<Map<String, dynamic>> resetKill() => _post('/api/kill/reset', {});
   Future<Map<String, dynamic>> scan() => _post('/api/scan', {});
+  Future<Map<String, dynamic>> cashEvent(bool deposit, double amount, String note) => _post(deposit ? '/api/deposit' : '/api/withdrawal', {'amount': amount, 'note': note});
 
   Future<Map<String, dynamic>> _get(String path) async {
     final response = await _client.get(Uri.parse('${baseUrl.replaceAll(RegExp(r'/+$'), '')}$path'), headers: _headers).timeout(const Duration(seconds: 12));
@@ -249,6 +250,8 @@ class _DashboardPageState extends State<DashboardPage> {
             _controlCard(running, killed),
             const SizedBox(height: 14),
             _financeGrid(),
+            const SizedBox(height: 8),
+            _cashControls(),
             const SizedBox(height: 14),
             _sectionTitle('ФИЛЬТРАЦИЯ СИГНАЛА', '6 уровней проверки'),
             const SizedBox(height: 10),
@@ -355,8 +358,8 @@ class _DashboardPageState extends State<DashboardPage> {
     final items = [
       ('БАЛАНС', _money(_status['balance']), Icons.account_balance_wallet_outlined, Colors.white),
       ('КАПИТАЛ', _money(_status['equity']), Icons.show_chart_rounded, _accent),
-      ('РЕАЛИЗОВАНО', _money(_status['realized_pnl']), Icons.receipt_long_rounded, _pnlColor(_status['realized_pnl'])),
-      ('ЗА ДЕНЬ', _money(_status['daily_pnl']), Icons.today_rounded, _pnlColor(_status['daily_pnl'])),
+      ('РЕАЛИЗОВАНО', _money(_status['realized_pnl'], signed: true), Icons.receipt_long_rounded, _pnlColor(_status['realized_pnl'])),
+      ('ЗА ДЕНЬ', _money(_status['daily_pnl'], signed: true), Icons.today_rounded, _pnlColor(_status['daily_pnl'])),
     ];
     return GridView.count(
       crossAxisCount: 2,
@@ -374,6 +377,51 @@ class _DashboardPageState extends State<DashboardPage> {
         ]),
       )).toList(),
     );
+  }
+
+  Widget _cashControls() => Row(children: [
+        Expanded(child: OutlinedButton.icon(
+          onPressed: !_connected || _loading ? null : () => _cashDialog(true),
+          icon: const Icon(Icons.add_circle_outline_rounded, size: 17),
+          label: const Text('УЧЁТНЫЙ ВЗНОС', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
+        )),
+        const SizedBox(width: 8),
+        Expanded(child: OutlinedButton.icon(
+          onPressed: !_connected || _loading ? null : () => _cashDialog(false),
+          icon: const Icon(Icons.remove_circle_outline_rounded, size: 17),
+          label: const Text('УЧЁТНОЕ СНЯТИЕ', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
+        )),
+      ]);
+
+  Future<void> _cashDialog(bool deposit) async {
+    final amountController = TextEditingController();
+    final noteController = TextEditingController();
+    final amount = await showDialog<double>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(deposit ? 'Учётный взнос' : 'Учётное снятие'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: amountController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Сумма', hintText: '100.00')),
+          const SizedBox(height: 10),
+          TextField(controller: noteController, decoration: const InputDecoration(labelText: 'Комментарий (необязательно)')),
+          const SizedBox(height: 10),
+          const Text('Это запись в виртуальном журнале AUTO TRADER, не банковский перевод.', style: TextStyle(color: _muted, fontSize: 11)),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Отмена')),
+          FilledButton(onPressed: () {
+            final parsed = double.tryParse(amountController.text.replaceAll(',', '.'));
+            if (parsed == null || !parsed.isFinite || parsed <= 0) return;
+            Navigator.pop(dialogContext, parsed);
+          }, child: const Text('Подтвердить')),
+        ],
+      ),
+    );
+    final note = noteController.text.trim();
+    amountController.dispose();
+    noteController.dispose();
+    if (!mounted || amount == null) return;
+    await _action(() => _api!.cashEvent(deposit, amount, note));
   }
 
   Widget _sectionTitle(String title, String subtitle) => Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -432,7 +480,7 @@ class _DashboardPageState extends State<DashboardPage> {
             Text('${p['symbol']}  •  ${up ? 'LONG' : 'SHORT'}', style: const TextStyle(fontWeight: FontWeight.w800)),
             Text('Объём ${_money(p['stake'])}  •  вход ${p['entry_price']}', style: const TextStyle(color: _muted, fontSize: 10)),
           ])),
-          Text(_money(upnl), style: TextStyle(fontWeight: FontWeight.w800, color: _pnlColor(upnl))),
+          Text(_money(upnl, signed: true), style: TextStyle(fontWeight: FontWeight.w800, color: _pnlColor(upnl))),
         ]),
       );
     }).toList());
@@ -480,10 +528,11 @@ class _DashboardPageState extends State<DashboardPage> {
     return number > 0 ? _accent : number < 0 ? _danger : _muted;
   }
 
-  String _money(dynamic value) {
+  String _money(dynamic value, {bool signed = false}) {
     final number = (value as num?)?.toDouble();
     if (number == null) return '—';
-    return '${number >= 0 ? '+' : ''}${number.toStringAsFixed(2)}';
+    final prefix = signed && number > 0 ? '+' : '';
+    return '$prefix${number.toStringAsFixed(2)}';
   }
 
   Future<void> _confirmKill() async {
