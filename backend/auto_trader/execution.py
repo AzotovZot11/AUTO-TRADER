@@ -15,7 +15,8 @@ class PaperExecutionAdapter(ExecutionAdapter):
     def open_position(self,signal:Signal,snapshot:MarketSnapshot,stake:float)->int:
         slip=self.slippage_bps/10000
         entry=snapshot.ask*(1+slip) if signal.direction=="up" else snapshot.bid*(1-slip)
-        return self.ledger.open_trade(signal.symbol,signal.direction,stake,entry,signal.score,"paper execution with spread/slippage")
+        metadata={"patterns":[p.get("name") for p in signal.pattern_matches],"setups":[s.get("name") for s in signal.strategy_matches],"ensemble":signal.ensemble}
+        return self.ledger.open_trade(signal.symbol,signal.direction,stake,entry,signal.score,"paper execution with spread/slippage",metadata)
     def close_position(self,position:Position,exit_price:float,reason:str)->bool:
         slip=self.slippage_bps/10000
         effective_exit=exit_price*(1-slip if position.direction=="up" else 1+slip)
