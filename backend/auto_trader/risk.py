@@ -9,7 +9,6 @@ class RiskManager:
         try:self.cooldown_until=float(stored) if stored else None
         except (TypeError,ValueError):self.cooldown_until=None
     def approve(self,unrealized_pnl:float=0.0)->tuple[bool,str]:
-        equity=self.ledger.balance()+unrealized_pnl
         day_start_equity=self.ledger.balance()-self.ledger.daily_pnl()-self.ledger.daily_cash_flow()
         daily=self.ledger.daily_pnl()+unrealized_pnl
         if daily<=-max(day_start_equity,0.0)*self.settings.max_daily_loss_fraction:return False,"Достигнут лимит дневного убытка с учётом плавающего PnL"
