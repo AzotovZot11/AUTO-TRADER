@@ -1,0 +1,80 @@
+import asyncio
+from datetime import datetime,timezone
+from .config import Settings
+from .data import MarketDataProvider,DemoMarketDataProvider
+from .strategy import SixLevelAnalyzer
+from .ledger import Ledger
+from .risk import RiskManager
+from .execution import PaperExecutionAdapter,ExecutionAdapter
+from .performance import calibration_for_score
+
+class TradingEngine:
+    def __init__(self,settings=None,provider:MarketDataProvider|None=None,ledger:Ledger|None=None,execution:ExecutionAdapter|None=None):
+        self.settings=settings or Settings();self.provider=provider or DemoMarketDataProvider();self.ledger=ledger or Ledger(initial_balance=self.settings.initial_balance)
+        self.analyzer=SixLevelAnalyzer(self.settings);self.risk=RiskManager(self.settings,self.ledger);self.execution=execution or PaperExecutionAdapter(self.ledger,self.settings.estimated_fee_bps)
+        self.running=False;self.last_signals=[];self.message="Ожидание запуска";self.started_at=None;self.session_deadline=None;self._task=None;self._lock=asyncio.Lock();self.last_prices={};self.last_source=self.provider.name
+    async def scan_once(self):
+        async with self._lock:
+            signals=[];snapshots={}
+            for symbol in self.settings.watchlist:
+                try:
+                    snap=await self.provider.get_snapshot(symbol);snapshots[symbol]=snap;sig=self.analyzer.analyze(snap);signals.append(sig);self.ledger.record_signal(sig,snap.source)
+                except Exception as exc:self.message=f"Ошибка данных {symbol}: {type(exc).__name__}: {exc}"
+            self.last_signals=signals;self.last_prices={k:{"bid":v.bid,"ask":v.ask} for k,v in snapshots.items()};self.last_source=self.provider.name
+            had_open_positions=bool(self.ledger.positions());await self._manage_positions(snapshots)
+            candidates=sorted((s for s in signals if s.eligible),key=lambda s:s.score,reverse=True)
+            if candidates and not had_open_positions:await self._consider_entry(candidates[0],snapshots[candidates[0].symbol])
+            elif not self.ledger.positions():self.message="Сделок нет: ни один инструмент не прошёл все шесть уровней проверки."
+            return signals
+    async def _consider_entry(self,sig,snap):
+        if len(self.ledger.positions())>=self.settings.max_open_positions:return
+        calibration=calibration_for_score(self.ledger,sig.score,self.settings.min_calibration_samples,self.settings.min_calibrated_win_rate_pct)
+        if self.settings.require_calibrated_edge and not calibration["calibrated_for_filtering"]:
+            self.message=f"Сделок нет: score диапазон {calibration['score_band']} не подтверждён достаточной выборкой и доверительным интервалом.";return
+        if snap.source.startswith("SYNTHETIC") and not self.settings.allow_synthetic_paper_trades:
+            self.message=f"Сделок нет: {sig.symbol} ({sig.score:.1f}/100) не открыт — источник синтетический.";return
+        ok,why=self.risk.approve()
+        if not ok:self.message=f"Сделок нет: вход заблокирован — {why}.";return
+        stake=self.risk.stake()
+        if stake<=0:self.message="Сделок нет: размер виртуальной позиции равен нулю.";return
+        self.execution.open_position(sig,snap,stake);self.message=f"PAPER: открыта виртуальная позиция {sig.symbol} {sig.direction.upper()}, объём {stake:.2f}."
+    async def _manage_positions(self,snapshots):
+        now=datetime.now(timezone.utc)
+        for p in self.ledger.positions():
+            snap=snapshots.get(p.symbol)
+            if snap is None:continue
+            price=snap.bid if p.direction=="up" else snap.ask;ret=((price/p.entry_price)-1)*(1 if p.direction=="up" else -1)*100;age=(now-p.opened_at).total_seconds();reason=None
+            if ret<=-self.settings.paper_stop_loss_pct:reason="stop-loss"
+            elif ret>=self.settings.paper_take_profit_pct:reason="take-profit"
+            elif age>=self.settings.paper_expiry_seconds:reason="expiry"
+            if reason:self.execution.close_position(p,price,reason)
+    async def start(self,session_hours:float|None=None):
+        if self.running:return
+        hours=session_hours or self.settings.session_hours
+        if not .1<=hours<=24:raise ValueError("Длительность сессии должна быть от 0.1 до 24 часов")
+        self.running=True;self.started_at=datetime.now(timezone.utc);self.session_deadline=self.started_at.timestamp()+hours*3600;self.ledger.audit("SESSION_START",f"hours={hours}; provider={self.provider.name}");self.message=f"Мониторинг запущен на {hours:g} ч. PAPER MODE.";self._task=asyncio.create_task(self._loop())
+    async def _loop(self):
+        try:
+            while self.running:
+                if datetime.now(timezone.utc).timestamp()>=self.session_deadline:
+                    self.running=False;self.message="Мониторинг автоматически остановлен: время сессии завершено.";self.ledger.audit("SESSION_AUTO_STOP",self.message);break
+                await self.scan_once();await asyncio.sleep(self.settings.scan_interval_seconds)
+        except asyncio.CancelledError:raise
+        except Exception as exc:
+            self.running=False;self.message=f"Критическая ошибка цикла: {type(exc).__name__}: {exc}";self.ledger.audit("ENGINE_ERROR",self.message)
+    async def stop(self):
+        self.running=False;task=self._task;self._task=None
+        if task and task is not asyncio.current_task():
+            task.cancel()
+            try:await task
+            except asyncio.CancelledError:pass
+        self.ledger.audit("SESSION_STOP","manual stop");self.message="Мониторинг остановлен"
+    def dashboard(self):
+        balance=self.ledger.balance();positions=self.ledger.positions();floating=0.0;enriched=[]
+        for p in positions:
+            quote=self.last_prices.get(p.symbol,{"bid":p.entry_price,"ask":p.entry_price});mark=quote["bid"] if p.direction=="up" else quote["ask"]
+            upnl=p.stake*((mark/p.entry_price)-1)*(1 if p.direction=="up" else -1)-p.stake*(2*self.settings.estimated_fee_bps/10000);floating+=upnl;enriched.append(p.model_copy(update={"unrealized_pnl":upnl}))
+        signal_rows=[]
+        for signal in self.last_signals:
+            row=signal.model_dump(mode='json');row["historical_calibration"]=calibration_for_score(self.ledger,signal.score,self.settings.min_calibration_samples,self.settings.min_calibrated_win_rate_pct);signal_rows.append(row)
+        return {"running":self.running,"mode":"PAPER — реальные сделки отключены","balance":balance,"equity":balance+floating,"unrealized_pnl":floating,"realized_pnl":self.ledger.realized_pnl(),"daily_pnl":self.ledger.daily_pnl(),"signals":signal_rows,"positions":[p.model_dump(mode='json') for p in enriched],"message":self.message,"data_source":self.provider.name,"risk":{"daily_loss_limit_pct":self.settings.max_daily_loss_fraction*100,"consecutive_losses":self.ledger.consecutive_losses(),"max_open_positions":self.settings.max_open_positions},"session":{"started_at":self.started_at.isoformat() if self.started_at else None,"deadline":self.session_deadline},"synthetic_trading_enabled":self.settings.allow_synthetic_paper_trades,"calibration":{"required_for_entries":self.settings.require_calibrated_edge,"minimum_samples":self.settings.min_calibration_samples,"minimum_wilson_lower_bound_pct":self.settings.min_calibrated_win_rate_pct}}
