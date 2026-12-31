@@ -7,6 +7,7 @@ class Settings(BaseModel):
     watchlist: list[str] = ["EURUSD", "GBPUSD", "USDJPY"]
     initial_balance: float = Field(default=1000.0, gt=0)
     stake_fraction: float = Field(default=0.005, gt=0, le=0.05)
+    max_total_exposure_fraction: float = Field(default=0.05, gt=0, le=0.50)
     max_daily_loss_fraction: float = Field(default=0.03, gt=0, le=0.20)
     max_open_positions: int = Field(default=1, ge=1, le=20)
     min_signal_score: float = Field(default=75.0, ge=0, le=100)
@@ -36,7 +37,7 @@ def settings_from_env() -> Settings:
     import os
     def flag(name,default=False): return os.getenv(name,"1" if default else "0").strip().lower() in {"1","true","yes","on"}
     values={}
-    mapping={"AUTO_TRADER_SCAN_INTERVAL":("scan_interval_seconds",int),"AUTO_TRADER_INITIAL_BALANCE":("initial_balance",float),"AUTO_TRADER_STAKE_FRACTION":("stake_fraction",float),"AUTO_TRADER_MAX_DAILY_LOSS":("max_daily_loss_fraction",float),"AUTO_TRADER_MAX_OPEN_POSITIONS":("max_open_positions",int),"AUTO_TRADER_MIN_SCORE":("min_signal_score",float),"AUTO_TRADER_MAX_SPREAD_BPS":("max_spread_bps",float),"AUTO_TRADER_MAX_VOLATILITY_PCT":("max_volatility_pct",float),"AUTO_TRADER_MIN_VOLATILITY_PCT":("min_volatility_pct",float),"AUTO_TRADER_MAX_DATA_AGE":("max_data_age_seconds",int),"AUTO_TRADER_SESSION_HOURS":("session_hours",float),"AUTO_TRADER_PAPER_EXPIRY_SECONDS":("paper_expiry_seconds",int),"AUTO_TRADER_STOP_LOSS_PCT":("paper_stop_loss_pct",float),"AUTO_TRADER_TAKE_PROFIT_PCT":("paper_take_profit_pct",float),"AUTO_TRADER_FEE_BPS":("estimated_fee_bps",float),"AUTO_TRADER_SLIPPAGE_BPS":("estimated_slippage_bps",float),"AUTO_TRADER_MAX_CONSECUTIVE_LOSSES":("max_consecutive_losses",int),"AUTO_TRADER_COOLDOWN_SECONDS":("cooldown_after_loss_seconds",int),"AUTO_TRADER_MIN_CALIBRATION_SAMPLES":("min_calibration_samples",int),"AUTO_TRADER_MIN_CALIBRATED_WIN_RATE":("min_calibrated_win_rate_pct",float)}
+    mapping={"AUTO_TRADER_SCAN_INTERVAL":("scan_interval_seconds",int),"AUTO_TRADER_INITIAL_BALANCE":("initial_balance",float),"AUTO_TRADER_STAKE_FRACTION":("stake_fraction",float),"AUTO_TRADER_MAX_TOTAL_EXPOSURE":("max_total_exposure_fraction",float),"AUTO_TRADER_MAX_DAILY_LOSS":("max_daily_loss_fraction",float),"AUTO_TRADER_MAX_OPEN_POSITIONS":("max_open_positions",int),"AUTO_TRADER_MIN_SCORE":("min_signal_score",float),"AUTO_TRADER_MAX_SPREAD_BPS":("max_spread_bps",float),"AUTO_TRADER_MAX_VOLATILITY_PCT":("max_volatility_pct",float),"AUTO_TRADER_MIN_VOLATILITY_PCT":("min_volatility_pct",float),"AUTO_TRADER_MAX_DATA_AGE":("max_data_age_seconds",int),"AUTO_TRADER_SESSION_HOURS":("session_hours",float),"AUTO_TRADER_PAPER_EXPIRY_SECONDS":("paper_expiry_seconds",int),"AUTO_TRADER_STOP_LOSS_PCT":("paper_stop_loss_pct",float),"AUTO_TRADER_TAKE_PROFIT_PCT":("paper_take_profit_pct",float),"AUTO_TRADER_FEE_BPS":("estimated_fee_bps",float),"AUTO_TRADER_SLIPPAGE_BPS":("estimated_slippage_bps",float),"AUTO_TRADER_MAX_CONSECUTIVE_LOSSES":("max_consecutive_losses",int),"AUTO_TRADER_COOLDOWN_SECONDS":("cooldown_after_loss_seconds",int),"AUTO_TRADER_MIN_CALIBRATION_SAMPLES":("min_calibration_samples",int),"AUTO_TRADER_MIN_CALIBRATED_WIN_RATE":("min_calibrated_win_rate_pct",float)}
     for env,(field,cast) in mapping.items():
         raw=os.getenv(env)
         if raw is not None and raw.strip(): values[field]=cast(raw)
