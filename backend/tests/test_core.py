@@ -101,3 +101,23 @@ def test_settings_from_environment(monkeypatch):
     monkeypatch.setenv('AUTO_TRADER_WATCHLIST','EURUSD, GBPUSD,EURUSD');monkeypatch.setenv('AUTO_TRADER_REQUIRE_CALIBRATED_EDGE','true');monkeypatch.setenv('AUTO_TRADER_STAKE_FRACTION','0.01')
     settings=settings_from_env()
     assert settings.watchlist==['EURUSD','GBPUSD'] and settings.require_calibrated_edge is True and settings.stake_fraction==pytest.approx(.01)
+
+def test_kill_switch_persists_and_blocks_restart(tmp_path):
+    path=str(tmp_path/'kill.db')
+    ledger=Ledger(path,1000);engine=TradingEngine(Settings(),DemoMarketDataProvider(),ledger)
+    result=asyncio.run(engine.activate_kill_switch())
+    assert result['kill_switch_active'] is True
+    second=TradingEngine(Settings(),DemoMarketDataProvider(),Ledger(path,1000))
+    assert second.kill_switch_active is True
+    with pytest.raises(ValueError):asyncio.run(second.start(1))
+    second.reset_kill_switch()
+    third=TradingEngine(Settings(),DemoMarketDataProvider(),Ledger(path,1000))
+    assert third.kill_switch_active is False
+
+def test_risk_cooldown_is_persisted(tmp_path):
+    path=str(tmp_path/'cooldown.db');ledger=Ledger(path,1000)
+    ledger.set_state('risk_cooldown_until','4102444800')
+    ledger2=Ledger(path,1000)
+    from auto_trader.risk import RiskManager
+    manager=RiskManager(Settings(),ledger2)
+    assert manager.cooldown_until==4102444800.0
