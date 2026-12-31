@@ -10,7 +10,7 @@ class Backtester:
         if len(candles)<warmup+expiry_bars+5:raise ValueError("Недостаточно свечей для бэктеста")
         if expiry_bars<1:raise ValueError("expiry_bars должен быть >= 1")
         if any(a.timestamp>=b.timestamp for a,b in zip(candles,candles[1:])):raise ValueError("Свечи должны идти строго по времени")
-        spread=self.settings.max_spread_bps/2 if spread_bps is None else max(0,spread_bps)/2;fee=self.settings.estimated_fee_bps if fee_bps is None else max(0,fee_bps)
+        spread=self.settings.max_spread_bps/2 if spread_bps is None else max(0,spread_bps)/2;fee=self.settings.estimated_fee_bps if fee_bps is None else max(0,fee_bps);slip=self.settings.estimated_slippage_bps
         balance=start_balance;peak=balance;max_dd=0.0;trades=[];i=warmup;current_day=None;day_start_balance=balance;daily_pnl=0.0;consecutive_losses=0;cooldown_until=None
         while i<len(candles)-expiry_bars-1:
             current_time=candles[i].timestamp;day=current_time.astimezone(timezone.utc).date()
@@ -24,7 +24,7 @@ class Backtester:
             snap=MarketSnapshot(symbol=symbol,candles=history,bid=last.close*(1-spread/10000),ask=last.close*(1+spread/10000),observed_at=last.timestamp+timedelta(seconds=self.settings.max_data_age_seconds/2),source="HISTORICAL CSV")
             sig=self.analyzer.analyze(snap)
             if not sig.eligible:i+=1;continue
-            entry_bar=candles[i+1];entry=entry_bar.open*(1+spread/10000 if sig.direction=="up" else 1-spread/10000)
+            entry_bar=candles[i+1];entry=entry_bar.open*(1+(spread+slip)/10000 if sig.direction=="up" else 1-(spread+slip)/10000)
             stop=entry*(1-self.settings.paper_stop_loss_pct/100 if sig.direction=="up" else 1+self.settings.paper_stop_loss_pct/100);target=entry*(1+self.settings.paper_take_profit_pct/100 if sig.direction=="up" else 1-self.settings.paper_take_profit_pct/100)
             exit_bar=candles[i+1+expiry_bars];exitp=None;exit_reason="expiry"
             for bar in candles[i+1:i+2+expiry_bars]:
@@ -34,7 +34,8 @@ class Backtester:
                 else:
                     if bar.high*(1+spread/10000)>=stop:exitp=stop;exit_bar=bar;exit_reason="stop-loss";break
                     if bar.low*(1+spread/10000)<=target:exitp=target;exit_bar=bar;exit_reason="take-profit";break
-            if exitp is None:exitp=exit_bar.close*(1-spread/10000 if sig.direction=="up" else 1+spread/10000)
+            if exitp is None:exitp=exit_bar.close*(1-(spread+slip)/10000 if sig.direction=="up" else 1+(spread+slip)/10000)
+            else:exitp=exitp*(1-slip/10000 if sig.direction=="up" else 1+slip/10000)
             gross=((exitp/entry)-1)*100*(1 if sig.direction=="up" else -1);net=gross-2*fee/100;stake=balance*self.settings.stake_fraction;pnl=stake*net/100
             exit_day=exit_bar.timestamp.astimezone(timezone.utc).date()
             if exit_day!=current_day:current_day=exit_day;day_start_balance=balance;daily_pnl=0.0
