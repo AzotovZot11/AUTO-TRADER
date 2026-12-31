@@ -11,6 +11,8 @@
 - Added positive synthetic fixtures for all 28 registered candle patterns.
 - Daily risk checks now include floating PnL and calculate the UTC-day starting equity from ledger activity.
 - Withdrawals cannot consume capital reserved by open paper positions.
+- Added startup migration for legacy SQLite trade tables.
+- When quotes become stale, open paper positions are conservatively marked at the configured stop-loss for risk checks.
 - Added configurable adverse slippage on paper entries/exits and included it in backtests and floating-equity estimates.
 - Added a portfolio-wide exposure cap so increasing the concurrent position limit cannot multiply risk without bound.
 - Migrated the Python backend core from the 0.2 archive into the repository.
