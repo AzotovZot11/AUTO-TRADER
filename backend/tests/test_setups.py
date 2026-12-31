@@ -29,7 +29,7 @@ def test_momentum_continuation_setup():
     assert 'momentum_continuation' in names(candles)
 
 def test_reversal_confirmation_setup():
-    candles=[c(110-i,110.2-i,108.8-i,109-i,i) for i in range(10)]
+    candles=[c(130-i,130.2-i,128.8-i,129-i,i) for i in range(30)]
     candles.extend([c(101,101.2,99.8,100,10),c(99.8,101.5,99.5,101.3,11)])
     assert 'reversal_confirmation' in names(candles)
 
