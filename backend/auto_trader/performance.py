@@ -21,7 +21,7 @@ def _tag_performance(trades,field):
     return report
 
 def performance_report(ledger:Ledger):
-    trades=[t for t in ledger.trades(1000) if t['status']=='closed']
+    trades=ledger.closed_trades()
     wins=sum(t['pnl']>0 for t in trades); losses=sum(t['pnl']<0 for t in trades)
     gp=sum(t['pnl'] for t in trades if t['pnl']>0); gl=abs(sum(t['pnl'] for t in trades if t['pnl']<0)); bands=[]
     for lo,hi in [(0,60),(60,70),(70,80),(80,90),(90,101)]:
@@ -31,7 +31,7 @@ def performance_report(ledger:Ledger):
 
 def calibration_for_score(ledger:Ledger,score:float,min_samples:int=30,min_win_rate_pct:float=55.0):
     lo,hi=next(((a,b) for a,b in [(0,60),(60,70),(70,80),(80,90),(90,101)] if a<=score<b),(90,101))
-    group=[t for t in ledger.trades(1000) if t['status']=='closed' and lo<=float(t['score'])<hi]
+    group=[t for t in ledger.closed_trades() if lo<=float(t['score'])<hi]
     wins=sum(t['pnl']>0 for t in group); n=len(group); rate=(wins/n*100) if n else None; interval=wilson_interval(wins,n) if n else None
     calibrated=n>=min_samples and interval is not None and interval[0]>=min_win_rate_pct
     return {"score_band":f"{lo}-{min(hi,100)}","sample_size":n,"observed_win_rate_pct":rate,"wilson_95_pct":interval,"calibrated_for_filtering":calibrated,"minimum_sample":min_samples,"minimum_wilson_lower_bound_pct":min_win_rate_pct}
