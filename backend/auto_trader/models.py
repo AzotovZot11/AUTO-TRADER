@@ -39,6 +39,8 @@ class Signal(BaseModel):
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     entry_reference: float | None = None
     pattern_matches: list[dict] = Field(default_factory=list)
+    strategy_matches: list[dict] = Field(default_factory=list)
+    ensemble: dict = Field(default_factory=dict)
 
 class Position(BaseModel):
     id: int
