@@ -203,3 +203,14 @@ def test_total_exposure_cap_limits_additional_position_size(tmp_path):
     ledger.open_trade('EURUSD','up',10,1.1)
     risk=RiskManager(Settings(stake_fraction=.01,max_total_exposure_fraction=.015),ledger)
     assert risk.stake()==pytest.approx(5)
+
+def test_ledger_migrates_legacy_trade_table(tmp_path):
+    import sqlite3
+    path=str(tmp_path/'legacy.db')
+    db=sqlite3.connect(path)
+    db.execute("CREATE TABLE trades(id INTEGER PRIMARY KEY AUTOINCREMENT,symbol TEXT NOT NULL,direction TEXT NOT NULL,stake REAL NOT NULL,entry REAL NOT NULL,opened TEXT NOT NULL,status TEXT NOT NULL)")
+    db.commit();db.close()
+    ledger=Ledger(path,1000)
+    trade_id=ledger.open_trade('EURUSD','up',5,1.1,77,'migrated schema')
+    trade=ledger.trades(1)[0]
+    assert trade['id']==trade_id and trade['mode']=='paper' and trade['score']==77
