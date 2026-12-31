@@ -121,3 +121,15 @@ def test_risk_cooldown_is_persisted(tmp_path):
     from auto_trader.risk import RiskManager
     manager=RiskManager(Settings(),ledger2)
     assert manager.cooldown_until==4102444800.0
+
+def test_kill_switch_blocks_manual_scan(tmp_path):
+    class MustNotFetch:
+        name='TEST'
+        async def get_snapshot(self,symbol):
+            raise AssertionError('provider must not be called while kill switch is active')
+    ledger=Ledger(str(tmp_path/'kill-scan.db'),1000)
+    engine=TradingEngine(Settings(),MustNotFetch(),ledger)
+    engine.kill_switch_active=True
+    result=asyncio.run(engine.scan_once())
+    assert result==[] and 'АВАРИЙНЫЙ СТОП' in engine.message
+    assert ledger.positions()==[]
