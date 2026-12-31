@@ -430,6 +430,9 @@ class _DashboardPageState extends State<DashboardPage> {
       ]);
 
   Widget _gatesCard(List gates, Map<String, dynamic> signal) {
+    final patterns = (signal['pattern_matches'] as List?) ?? const [];
+    final setups = (signal['strategy_matches'] as List?) ?? const [];
+    final ensemble = signal['ensemble'] is Map ? Map<String, dynamic>.from(signal['ensemble'] as Map) : <String, dynamic>{};
     if (gates.isEmpty) return _emptyCard('Пока нет сигнала для отображения фильтров.');
     return Container(
       padding: const EdgeInsets.all(14),
@@ -457,6 +460,15 @@ class _DashboardPageState extends State<DashboardPage> {
             ]),
           );
         }),
+        if (patterns.isNotEmpty || setups.isNotEmpty) ...[
+          const Divider(color: Color(0xFF29364A), height: 18),
+          if (patterns.isNotEmpty)
+            Align(alignment: Alignment.centerLeft, child: Text('ПАТТЕРНЫ: ${patterns.map((p) => (p as Map)['name']).take(8).join(', ')}${patterns.length > 8 ? ' и ещё ${patterns.length - 8}' : ''}', style: const TextStyle(color: _muted, fontSize: 10, height: 1.4))),
+          if (setups.isNotEmpty)
+            Align(alignment: Alignment.centerLeft, child: Text('СЦЕНАРИИ: ${setups.map((p) => (p as Map)['name']).join(', ')}', style: const TextStyle(color: _muted, fontSize: 10, height: 1.4))),
+          if (ensemble.isNotEmpty)
+            Align(alignment: Alignment.centerLeft, child: Text('ENSEMBLE: ${ensemble['direction']} • LONG ${ensemble['bullish_score']} / SHORT ${ensemble['bearish_score']} (не вероятность)', style: const TextStyle(color: _accent, fontSize: 10, height: 1.4))),
+        ],
         const Divider(color: Color(0xFF29364A), height: 18),
         Text(signal['confidence_label']?.toString() ?? 'Оценка фильтров, не вероятность выигрыша', style: const TextStyle(color: _muted, fontSize: 10)),
       ]),
