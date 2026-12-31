@@ -49,6 +49,7 @@ class TradingEngine:
             elif age>=self.settings.paper_expiry_seconds:reason="expiry"
             if reason:self.execution.close_position(p,price,reason)
     async def start(self,session_hours:float|None=None):
+        if self.kill_switch_active:raise ValueError('Аварийный стоп активен. Сначала выполните ручной сброс.')
         if self.running:return
         hours=session_hours or self.settings.session_hours
         if not .1<=hours<=24:raise ValueError("Длительность сессии должна быть от 0.1 до 24 часов")
@@ -69,6 +70,31 @@ class TradingEngine:
             try:await task
             except asyncio.CancelledError:pass
         self.ledger.audit("SESSION_STOP","manual stop");self.message="Мониторинг остановлен"
+    async def activate_kill_switch(self):
+        self.kill_switch_active=True
+        self.ledger.set_state("kill_switch_active","true")
+        await self.stop()
+        remaining=[]
+        for position in self.ledger.positions():
+            quote=self.last_prices.get(position.symbol)
+            if not quote:
+                remaining.append(position.symbol)
+                continue
+            exit_price=quote["bid"] if position.direction=="up" else quote["ask"]
+            ret=((exit_price/position.entry_price)-1)*(1 if position.direction=="up" else -1)
+            gross=position.stake*ret
+            fees=position.stake*(2*self.settings.estimated_fee_bps/10000)
+            self.execution.close_position(position,exit_price,gross-fees,"emergency-kill-switch")
+        self.ledger.audit("KILL_SWITCH_ACTIVATED",f"remaining_positions_without_quote={remaining}")
+        self.message="АВАРИЙНЫЙ СТОП: новые входы запрещены; все позиции с доступной котировкой закрыты."
+        if remaining:self.message+=f" Нет свежей котировки для закрытия: {', '.join(remaining)}."
+        return self.dashboard()
+    def reset_kill_switch(self):
+        self.kill_switch_active=False
+        self.ledger.set_state("kill_switch_active","false")
+        self.message="Аварийный стоп снят вручную. Мониторинг не запущен."
+        self.ledger.audit("KILL_SWITCH_RESET","manual reset")
+        return self.dashboard()
     def dashboard(self):
         balance=self.ledger.balance();positions=self.ledger.positions();floating=0.0;enriched=[]
         for p in positions:
