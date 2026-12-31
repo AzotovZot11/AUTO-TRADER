@@ -197,3 +197,9 @@ def test_engine_respects_multiple_open_position_limit(tmp_path):
     ledger=Ledger(str(tmp_path/'multi.db'),1000);engine=TradingEngine(settings,MultiProvider(),ledger)
     asyncio.run(engine.scan_once())
     assert {p.symbol for p in ledger.positions()}=={'EURUSD','GBPUSD'}
+
+def test_total_exposure_cap_limits_additional_position_size(tmp_path):
+    ledger=Ledger(str(tmp_path/'exposure.db'),1000)
+    ledger.open_trade('EURUSD','up',10,1.1)
+    risk=RiskManager(Settings(stake_fraction=.01,max_total_exposure_fraction=.015),ledger)
+    assert risk.stake()==pytest.approx(5)
