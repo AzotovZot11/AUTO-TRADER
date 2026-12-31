@@ -257,3 +257,20 @@ def test_execution_stress_test_compares_three_cost_regimes():
     assert [s['scenario'] for s in scenarios]==['base','moderate_costs','severe_costs']
     assert scenarios[0]['spread_bps']<scenarios[1]['spread_bps']<scenarios[2]['spread_bps']
     assert scenarios[0]['slippage_bps']<scenarios[1]['slippage_bps']<scenarios[2]['slippage_bps']
+
+
+def test_market_data_validation_rejects_duplicate_timestamps():
+    from auto_trader.data import _validate_candles
+    now=datetime(2024,1,1,tzinfo=timezone.utc)
+    candles=[Candle(timestamp=now+timedelta(minutes=i),open=1.0,high=1.1,low=.9,close=1.0) for i in range(3)]
+    candles[2].timestamp=candles[1].timestamp
+    with pytest.raises(ValueError,match='duplicate or out-of-order'):
+        _validate_candles(candles,'TEST')
+
+def test_market_data_validation_rejects_impossible_ohlc():
+    from auto_trader.data import _validate_candles
+    now=datetime(2024,1,1,tzinfo=timezone.utc)
+    candles=[Candle(timestamp=now+timedelta(minutes=i),open=1.0,high=1.1,low=.9,close=1.0) for i in range(2)]
+    candles[1].high=.95
+    with pytest.raises(ValueError,match='invalid OHLC'):
+        _validate_candles(candles,'TEST')
