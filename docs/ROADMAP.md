@@ -23,7 +23,7 @@ Items are marked complete only after implementation and checks.
 - [x] Next-bar paper entry, spread, fees, stop-loss, take-profit and expiry model.
 - [x] Win-rate sample size and Wilson confidence intervals for paper history.
 - [x] Add configurable adverse slippage to paper entries/exits and backtests.
-- [ ] Add execution stress scenarios across multiple spread/slippage regimes.
+- [x] Add base/moderate/severe spread, fee and slippage stress scenarios.
 - [ ] Add tests for intrabar ambiguity, gap-through stops and no-lookahead invariants.
 - [ ] Calibrate probabilities only on adequate out-of-sample samples; no calibration is currently claimed.
 
