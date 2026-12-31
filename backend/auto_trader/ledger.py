@@ -62,6 +62,8 @@ class Ledger:
             return [Position(id=r['id'],symbol=r['symbol'],direction=r['direction'],stake=r['stake'],entry_price=r['entry'],opened_at=datetime.fromisoformat(r['opened']),status=r['status']) for r in rows]
     def trades(self,limit=100):
         with self.lock:return [dict(r) for r in self.db.execute("SELECT * FROM trades ORDER BY id DESC LIMIT ?",(max(1,min(1000,limit)),)).fetchall()]
+    def closed_trades(self):
+        with self.lock:return [dict(r) for r in self.db.execute("SELECT * FROM trades WHERE status='closed' ORDER BY id ASC").fetchall()]
     def cash_event(self,kind,amount,note=''):
         if kind not in ('deposit','withdrawal') or amount<=0:raise ValueError('Некорректная денежная операция')
         with self.lock:
