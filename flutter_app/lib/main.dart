@@ -402,7 +402,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 const SizedBox(height: 2),
                 Text(gate['detail']?.toString() ?? '', style: const TextStyle(color: _muted, fontSize: 10, height: 1.35)),
               ])),
-              Text('${(gate['score'] as num?)?.toStringAsFixed(0) ?? '0'}', style: const TextStyle(color: _muted, fontSize: 11)),
+              Text((gate['score'] as num?)?.toStringAsFixed(0) ?? '0', style: const TextStyle(color: _muted, fontSize: 11)),
             ]),
           );
         }),
