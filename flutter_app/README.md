@@ -30,4 +30,4 @@ flutter build apk --release
 
 If the Android platform folder has not been generated yet, run `setup_android.bat` first.
 
-The GitHub Actions workflow also builds a release APK artifact when Flutter source changes.
+The GitHub Actions workflow also builds a release-mode APK artifact when Flutter source changes. The CI APK uses the default debug signing key for device testing; it is not a Play Store-signed production release.
