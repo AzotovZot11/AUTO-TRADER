@@ -19,7 +19,7 @@ Platform-independent analysis and paper-trading core. Live execution is disabled
 - Paper-only execution adapter; live adapter fails closed.
 - Position sizing, daily loss limit including floating PnL, open-position cap, persistent loss-streak cooldown, stop-loss, take-profit and expiry.
 - Capital reserved by open positions is excluded from withdrawable cash.
-- Backtest uses next-bar entry and includes spread/fees; walk-forward splits are chronological 60/20/20.
+- Paper entries/exits and backtests include configurable adverse slippage, spread and fees; walk-forward splits are chronological 60/20/20.
 - Synthetic data is explicitly labelled and excluded from default paper entry.
 
 ## Run (Windows PowerShell)
