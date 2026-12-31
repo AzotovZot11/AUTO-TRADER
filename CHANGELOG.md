@@ -5,6 +5,7 @@
 - Added Flutter API-client tests and an Android CI workflow that analyzes, tests and builds a release APK artifact.
 - Paper entries now retain the detected patterns and setup names; performance reports break down observed results by pattern and setup with sample counts and Wilson intervals.
 - Added overall and per-pattern 95% Wilson confidence intervals to the mobile performance view.
+- Added base/moderate/severe execution-cost stress testing and full closed-trade-history statistics.
 - Added virtual deposit/withdrawal controls and visible pattern/setup/ensemble details to the dashboard.
 - Added persistent SQLite emergency kill switch with explicit manual reset; monitoring and manual scans are blocked while active.
 - Emergency paper exits require a sufficiently fresh cached quote; positions without one remain open and are reported rather than closed at a stale price.
