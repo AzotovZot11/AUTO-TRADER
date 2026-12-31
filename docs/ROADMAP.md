@@ -44,7 +44,7 @@ Items are marked complete only after implementation and checks.
 - [x] Add observed paper performance by pattern and setup to the dashboard.
 - [x] Add Flutter API-client tests and pass static analysis.
 - [ ] Verify phone-to-computer connection and authentication.
-- [ ] Build and verify APK when Flutter SDK is available.
+- [x] Build and verify release APK through GitHub Actions; installable artifact is uploaded with a 14-day retention window.
 
 ## Phase 6 — Platform integration (later)
 - [ ] Research official, legally available APIs and instrument/data semantics.
