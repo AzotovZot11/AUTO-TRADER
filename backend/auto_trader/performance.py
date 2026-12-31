@@ -27,7 +27,7 @@ def performance_report(ledger:Ledger):
     for lo,hi in [(0,60),(60,70),(70,80),(80,90),(90,101)]:
         group=[t for t in trades if lo<=float(t['score'])<hi]; w=sum(t['pnl']>0 for t in group); n=len(group)
         bands.append({"score_band":f"{lo}-{hi if hi<101 else 100}","trades":n,"wins":w,"win_rate_pct":w/n*100 if n else None,"wilson_95_pct":wilson_interval(w,n) if n else None,"reliable_sample":n>=30})
-    return {"closed_trades":len(trades),"wins":wins,"losses":losses,"win_rate_pct":wins/len(trades)*100 if trades else None,"profit_factor":gp/gl if gl else (None if not gp else "infinite"),"expectancy_per_trade":sum(t['pnl'] for t in trades)/len(trades) if trades else None,"score_bands":bands,"patterns":_tag_performance(trades,"patterns"),"setups":_tag_performance(trades,"setups"),"warning":"Observed closed paper-trade statistics, not a forecast. Groups with fewer than 30 trades are unreliable."}
+    return {"closed_trades":len(trades),"wins":wins,"losses":losses,"win_rate_pct":wins/len(trades)*100 if trades else None,"wilson_95_pct":wilson_interval(wins,len(trades)) if trades else None,"profit_factor":gp/gl if gl else (None if not gp else "infinite"),"expectancy_per_trade":sum(t['pnl'] for t in trades)/len(trades) if trades else None,"score_bands":bands,"patterns":_tag_performance(trades,"patterns"),"setups":_tag_performance(trades,"setups"),"warning":"Observed closed paper-trade statistics, not a forecast. Groups with fewer than 30 trades are unreliable."}
 
 def calibration_for_score(ledger:Ledger,score:float,min_samples:int=30,min_win_rate_pct:float=55.0):
     lo,hi=next(((a,b) for a,b in [(0,60),(60,70),(70,80),(80,90),(90,101)] if a<=score<b),(90,101))
