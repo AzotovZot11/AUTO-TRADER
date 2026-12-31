@@ -1,46 +1,47 @@
 # Implementation roadmap
 
-This roadmap consolidates the agreed scope. Items are not marked complete until code and tests verify them.
+Items are marked complete only after implementation and checks.
 
-## Phase 1 — Source migration and baseline audit
-- [ ] Import the complete 0.2 project without losing existing functionality.
-- [ ] Compare migrated files with the source archive and preserve provenance.
-- [ ] Run backend tests, static checks and API smoke tests.
-- [ ] Record known defects and reproducible commands.
+## Phase 1 — 0.2 source migration and baseline audit
+- [x] Migrate Python backend models, config, indicators, data adapters, ledger, risk, execution, engine, API, backtest and statistics.
+- [x] Preserve synthetic/CSV/Stooq source labelling and paper-only execution.
+- [x] Run regression tests, compile checks and API smoke tests in the working archive.
+- [ ] Migrate Flutter dashboard, launch scripts and full original documentation.
+- [ ] Compare every migrated source file against 0.2 and complete repository-wide verification.
 
 ## Phase 2 — Market data and signal engine
-- [ ] Validate OHLCV schema, timestamps, duplicates, gaps and source labels.
-- [ ] Implement 25+ deterministic candlestick detectors with unit fixtures.
-- [ ] Add long/short signal metadata and context tags.
-- [ ] Add trend pullback, breakout/retest, range rejection, momentum continuation and reversal-confirmation strategies.
-- [ ] Add ensemble scoring and avoid unsupported probability claims.
+- [x] Add 28 deterministic candlestick detectors with direction and context tags.
+- [x] Add trend-pullback, breakout/retest, range-rejection, momentum-continuation and reversal-confirmation setup detectors.
+- [x] Add directional ensemble scoring and signal metadata.
+- [ ] Expand synthetic fixture coverage for every detector and strategy.
+- [ ] Add robust OHLCV gap/duplicate/freshness policies per provider.
 
 ## Phase 3 — Research-quality backtesting
-- [ ] Enforce chronological train/validation/test splits.
-- [ ] Add walk-forward evaluation and leakage checks.
-- [ ] Model next-bar fills, spread, fees and slippage.
-- [ ] Report sample size, win rate, expectancy, drawdown and Wilson intervals.
-- [ ] Calibrate probabilities only on adequate out-of-sample samples.
+- [x] Chronological train/validation/test split and walk-forward reporting.
+- [x] Next-bar paper entry, spread, fees, stop-loss, take-profit and expiry model.
+- [x] Win-rate sample size and Wilson confidence intervals for paper history.
+- [ ] Add explicit slippage model and execution stress scenarios.
+- [ ] Add tests for intrabar ambiguity, gap-through stops and no-lookahead invariants.
+- [ ] Calibrate probabilities only on adequate out-of-sample samples; no calibration is currently claimed.
 
 ## Phase 4 — Paper broker and risk
-- [ ] Complete open/close lifecycle, expiry, stop-loss and take-profit.
-- [ ] Add position sizing and exposure limits.
-- [ ] Add daily loss/drawdown limits, loss-streak controls and cooldown.
-- [ ] Add kill switch and persistent equity accounting.
-- [ ] Add audit events for every decision and state transition.
+- [x] Paper open/close lifecycle and SQLite audit ledger.
+- [x] Position sizing, daily loss limit, open-position cap and loss-streak cooldown.
+- [x] Kill/stop control for monitoring session; live execution fails closed.
+- [ ] Add persistent risk state, equity-based drawdown guard and explicit emergency kill-switch state.
+- [ ] Add stronger idempotency and recovery tests.
 
 ## Phase 5 — API and mobile dashboard
-- [ ] Preserve the dark dashboard concept and one main Start/Stop control.
-- [ ] Support 1-hour and 5-hour sessions.
-- [ ] Show six filtering levels, capital, open positions, history and idle state.
-- [ ] Verify phone-to-computer local API connectivity and authentication.
-- [ ] Build an APK only when the Flutter SDK is available; verify the artifact.
+- [x] Local API, status, start/stop, scan, ledger, performance, CSV export and backtest endpoints.
+- [ ] Migrate and verify Flutter UI, six filters, financial panel and 1/5-hour session controls.
+- [ ] Verify phone-to-computer connection and authentication.
+- [ ] Build and verify APK when Flutter SDK is available.
 
 ## Phase 6 — Platform integration (later)
-- [ ] Research official, legally available APIs and their instrument/data semantics.
+- [ ] Research official, legally available APIs and instrument/data semantics.
 - [ ] Validate data-feed differences and execution rules.
-- [ ] Keep live orders disabled until explicit platform selection and separate safety review.
+- [ ] Keep live orders disabled until a separate platform and safety review.
 - [ ] Never bypass regional, banking or regulatory restrictions.
 
 ## Release gate
-A release is not complete until automated tests pass, the working tree is clean, documentation matches behavior, and ZIP/APK artifacts (if produced) are verified. No performance claim is made without reproducible out-of-sample evidence.
+A release requires full tests, clean repository, matching docs and verified artifacts. No performance claim is made without reproducible out-of-sample evidence.
