@@ -21,7 +21,22 @@ class TradingEngine:
             signals=[];snapshots={}
             for symbol in self.settings.watchlist:
                 try:
-                    snap=await self.provider.get_snapshot(symbol);snapshots[symbol]=snap;sig=self.analyzer.analyze(snap);signals.append(sig);self.ledger.record_signal(sig,snap.source)
+                    snap=await self.provider.get_snapshot(symbol)
+                    now=datetime.now(timezone.utc)
+                    observed=snap.observed_at
+                    if observed.tzinfo is None: raise ValueError("Время снимка не содержит часовой пояс")
+                    age=(now-observed.astimezone(timezone.utc)).total_seconds()
+                    if age < -5: raise ValueError(f"Время снимка из будущего ({age:.1f} сек.)")
+                    if age > self.settings.max_data_age_seconds:
+                        raise ValueError(f"Устаревшая котировка: возраст {age:.0f} сек., лимит {self.settings.max_data_age_seconds} сек.")
+                    if snap.ask < snap.bid: raise ValueError("Некорректный рынок: ask ниже bid")
+                    if snap.ask <= 0 or snap.bid <= 0: raise ValueError("Некорректная цена bid/ask")
+                    mid=(snap.ask+snap.bid)/2
+                    spread=(snap.ask-snap.bid)/mid*10000
+                    if spread > self.settings.max_spread_bps:
+                        raise ValueError(f"Аномальный спред {spread:.2f} б.п. (лимит {self.settings.max_spread_bps:.2f})")
+                    snapshots[symbol]=snap
+                    sig=self.analyzer.analyze(snap);signals.append(sig);self.ledger.record_signal(sig,snap.source)
                 except Exception as exc:self.message=f"Ошибка данных {symbol}: {type(exc).__name__}: {exc}"
             self.last_signals=signals;self.last_prices={k:{"bid":v.bid,"ask":v.ask,"observed_at":v.observed_at.timestamp()} for k,v in snapshots.items()};self.last_source=self.provider.name
             await self._manage_positions(snapshots)
