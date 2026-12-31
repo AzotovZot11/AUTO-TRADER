@@ -34,17 +34,18 @@ class TradingEngine:
                 if any(p.symbol==candidate.symbol for p in self.ledger.positions()):open_symbols.add(candidate.symbol)
             if not self.ledger.positions() and not candidates:self.message="Сделок нет: ни один инструмент не прошёл все шесть уровней проверки."
             return signals
+    def position_unrealized_pnl(self,position):
+        quote=self.last_prices.get(position.symbol)
+        fees=position.stake*(2*self.settings.estimated_fee_bps/10000)
+        if not quote or datetime.now(timezone.utc).timestamp()-quote.get("observed_at",0)>self.settings.max_data_age_seconds:
+            return -position.stake*self.settings.paper_stop_loss_pct/100-fees
+        mark=quote['bid'] if position.direction=='up' else quote['ask']
+        slip=self.settings.estimated_slippage_bps/10000
+        mark=mark*(1-slip if position.direction=='up' else 1+slip)
+        ret=(mark/position.entry_price-1)*(1 if position.direction=='up' else -1)
+        return position.stake*ret-fees
     def unrealized_pnl(self):
-        total=0.0
-        for position in self.ledger.positions():
-            quote=self.last_prices.get(position.symbol)
-            if not quote:continue
-            mark=quote['bid'] if position.direction=='up' else quote['ask']
-            slip=self.settings.estimated_slippage_bps/10000
-            mark=mark*(1-slip if position.direction=='up' else 1+slip)
-            ret=(mark/position.entry_price-1)*(1 if position.direction=='up' else -1)
-            total+=position.stake*ret-position.stake*(2*self.settings.estimated_fee_bps/10000)
-        return total
+        return sum(self.position_unrealized_pnl(position) for position in self.ledger.positions())
     async def _consider_entry(self,sig,snap):
         if len(self.ledger.positions())>=self.settings.max_open_positions:return
         calibration=calibration_for_score(self.ledger,sig.score,self.settings.min_calibration_samples,self.settings.min_calibrated_win_rate_pct)
