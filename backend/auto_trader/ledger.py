@@ -67,5 +67,14 @@ class Ledger:
         with self.lock:self.db.execute("INSERT INTO audit(event,details,created) VALUES(?,?,?)",(event,details,self._now()));self.db.commit()
     def audit_log(self,limit=200):
         with self.lock:return [dict(r) for r in self.db.execute("SELECT * FROM audit ORDER BY id DESC LIMIT ?",(limit,)).fetchall()]
+    def get_state(self,key,default=None):
+        with self.lock:
+            row=self._one("SELECT value FROM system_state WHERE key=?",(key,))
+            return row["value"] if row else default
+    def set_state(self,key,value):
+        with self.lock:
+            self.db.execute("INSERT INTO system_state(key,value,updated) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated=excluded.updated",(key,str(value),self._now()))
+            self.db.commit()
+            self.audit("STATE_CHANGE",f"{key}={value}")
     def close(self):
         with self.lock:self.db.close()
