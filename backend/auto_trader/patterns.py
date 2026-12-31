@@ -35,7 +35,7 @@ def _pin_bull(cs):
     c=cs[-1]; s,b,u,l=_parts(c); return l>=2.5*max(b,s*.03) and l/s>=.55 and c.close>=c.low+s*.55
 def _pin_bear(cs):
     c=cs[-1]; s,b,u,l=_parts(c); return u>=2.5*max(b,s*.03) and u/s>=.55 and c.close<=c.low+s*.45
-def _maru_bull(cs):
+def _prior_down(cs): return len(cs)>=5 and cs[-5].close>cs[-2].close\ndef _prior_up(cs): return len(cs)>=5 and cs[-5].close<cs[-2].close\ndef _hammer_down(cs): return _prior_down(cs) and _hammer(cs)\ndef _inverted_down(cs): return _prior_down(cs) and _inverted(cs)\ndef _hammer_up(cs): return _prior_up(cs) and _hammer(cs)\ndef _inverted_up(cs): return _prior_up(cs) and _inverted(cs)\ndef _maru_bull(cs):
     c=cs[-1]; s,b,u,l=_parts(c); return _bull(c) and b/s>=.88 and u/s<=.07 and l/s<=.07
 def _maru_bear(cs):
     c=cs[-1]; s,b,u,l=_parts(c); return _bear(c) and b/s>=.88 and u/s<=.07 and l/s<=.07
@@ -83,10 +83,10 @@ def _break_bear(cs): return _bear(cs[-1]) and cs[-1].close<min(x.low for x in cs
 PATTERN_DETECTORS = {
     "bullish_engulfing":("bullish",2,_engulf_bull,("reversal","two-candle"),"Bullish body engulfs prior bearish body."),
     "bearish_engulfing":("bearish",2,_engulf_bear,("reversal","two-candle"),"Bearish body engulfs prior bullish body."),
-    "hammer":("bullish",1,_hammer,("potential-reversal","lower-wick"),"Long lower wick; requires prior downtrend context."),
-    "inverted_hammer":("bullish",1,_inverted,("potential-reversal","upper-wick"),"Long upper wick; requires confirmation."),
-    "hanging_man":("bearish",1,_hammer,("potential-reversal","lower-wick"),"Hammer-like shape after an advance."),
-    "shooting_star":("bearish",1,_inverted,("potential-reversal","upper-wick"),"Long upper wick after an advance."),
+    "hammer":("bullish",5,_hammer_down,("potential-reversal","lower-wick"),"Long lower wick; requires prior downtrend context."),
+    "inverted_hammer":("bullish",5,_inverted_down,("potential-reversal","upper-wick"),"Long upper wick; requires confirmation."),
+    "hanging_man":("bearish",5,_hammer_up,("potential-reversal","lower-wick"),"Hammer-like shape after an advance."),
+    "shooting_star":("bearish",5,_inverted_up,("potential-reversal","upper-wick"),"Long upper wick after an advance."),
     "bullish_pin_bar":("bullish",1,_pin_bull,("rejection","lower-wick"),"Strong lower-wick rejection."),
     "bearish_pin_bar":("bearish",1,_pin_bear,("rejection","upper-wick"),"Strong upper-wick rejection."),
     "morning_star":("bullish",3,_morning,("reversal","three-candle"),"Bearish impulse, small middle candle, bullish recovery."),
