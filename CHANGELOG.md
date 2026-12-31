@@ -1,11 +1,14 @@
 # Changelog
 
-## 0.3.0 — planned
-- Migration and audit of the 0.2 source.
-- Expanded candlestick-pattern library and contextual strategies.
-- Research-grade validation, paper execution and risk controls.
-- API/dashboard improvements and verified release artifacts.
+## 0.3.0 — research engine expansion (in progress)
+- Migrated the Python backend core from the 0.2 archive into the repository.
+- Added 28 deterministic OHLC pattern detectors with direction, morphology score and context tags.
+- Added independent trend-pullback, breakout/retest, range-rejection, momentum-continuation and reversal-confirmation setup detectors.
+- Added directional ensemble evidence scores; these are not calibrated win probabilities.
+- Added pattern and setup metadata to each analyzed signal and persisted it in the audit-oriented signal ledger.
+- Added regression tests for the original engine and new pattern library.
+- Automated checks in the working archive: 21 tests passed; compileall passed; API smoke tests passed.
+- Flutter source migration and APK build are still pending; live execution remains disabled.
 
 ## Repository initialization
-- Added project overview, architecture, roadmap and safe development ignore rules.
-- No application source code has been migrated in this initialization commit.
+- Added architecture, roadmap, secure ignore rules and environment template.
